@@ -10,6 +10,8 @@ import re
 import signal
 import sqlite3
 import sys
+import time
+from urllib.error import HTTPError, URLError
 import urllib.parse as parse
 import urllib.request as request
 from uuid import uuid4
@@ -17,6 +19,10 @@ from uuid import uuid4
 TOPICS = {"agents":"language model agents", "retrieval":"retrieval augmented generation"}
 DOI = re.compile(r"10\.\d{4,9}/[-._;()/:a-z0-9+%]+", re.I)
 WORDS = re.compile(r"[a-z][a-z0-9]{1,}")
+SIGNALS = {
+    "agents": re.compile(r"\b(?:llm|large language model|language model|generative ai|foundation model)s?\b.{0,70}\b(?:agent|agentic|tool use|tool call\w*)s?\b|\b(?:agent|agentic|tool use|tool call\w*)s?\b.{0,70}\b(?:llm|large language model|language model|foundation model)s?\b|\b(?:multi agent|autonomous agent|agentic workflow|tool using agent|agent benchmark)\w*"),
+    "retrieval": re.compile(r"\b(?:retrieval augmented|retrieval grounding|retrieval for language model|grounded generation|rag (?:pipeline|system|evaluation)|(?:retrieval|retriever|rerank\w*)[^.]{0,65}(?:language model|llm|grounded answer|generation))\b"),
+}
 TRAINING = {
     "agent": [
         "language model agents autonomous agent task planning and tool calling",
@@ -52,8 +58,9 @@ def clean(value, limit=320):
     value = html.unescape(re.sub(r"<[^>]{0,200}>"," ",str(value or "")[:4096]))
     return " ".join("".join(ch if ch.isprintable() else " " for ch in value).split())[:limit]
 
-def classify(text):
-    counts = Counter(WORDS.findall(text.lower()))
+def classify(text,topic=None):
+    clean_text=" ".join(WORDS.findall(text.lower()))
+    counts = Counter(clean_text.split())
     score = 0.0
     why = []
     for w, n in counts.items():
@@ -63,10 +70,12 @@ def classify(text):
         score += min(n,2)*ratio
         if ratio>0.7:
             why.append((ratio,w))
-    return {"label":"agent" if score>=1 and why else "other",
-            "margin":round(score,3),"evidence":[w for _,w in sorted(why,reverse=True)[:4]]}
+    signal=SIGNALS[topic].search(clean_text) if topic is not None else None
+    match=bool(signal and score>=0) if topic is not None else bool(score>=1 and why)
+    return {"label":"agent" if match else "other","margin":round(score+(2 if signal else 0),3),
+            "evidence":[w for _,w in sorted(why,reverse=True)[:4]],"topic_match":bool(signal)}
 
-def normalise(item):
+def normalise(item,topic=None):
     if not isinstance(item,dict) or not isinstance(item.get("DOI"),str):
         return None
     doi=item["DOI"].lower()
@@ -78,36 +87,76 @@ def normalise(item):
     title=clean(titles[0])
     if not title:
         return None
-    classification=classify(title+" "+title+" "+clean(item.get("abstract"),600))
+    classification=classify(title+" "+title+" "+clean(item.get("abstract"),600),topic)
     return {"doi":doi,"title":title,"publisher":clean(item.get("publisher"),100),
             "link":"https://doi.org/"+parse.quote(doi,safe="/-._;():+"),**classification}
 
-def fetch(topic,limit):
-    # The record you receive can never change this host, path, or query.
-    since=(datetime.now(timezone.utc).date()-timedelta(days=365)).isoformat()
-    q=parse.urlencode({"query.title":TOPICS[topic],"rows":limit})
-    req=request.Request("https://api.crossref.org/works?"+q,
-                        headers={"User-Agent":"PaperInbox/1.0","Accept":"application/json"})
-    with request.build_opener(NoRedirect).open(req,timeout=8) as response:
-        raw=response.read(512*1024+1)
+def decode_works(raw,limit,today=None):
     if len(raw)>512*1024:
         raise ValueError("source response exceeds byte budget")
-    items=json.loads(raw)["message"]["items"]
+    envelope=json.loads(raw)
+    container=envelope.get("message") if isinstance(envelope,dict) else None
+    items=container.get("items") if isinstance(container,dict) else None
     if not isinstance(items,list) or len(items)>limit:
         raise ValueError("invalid or oversize works list")
+    today=today or datetime.now(timezone.utc).date()
+    since=today-timedelta(days=365)
     bounded=[]
     for item in items:
-        parts=(item.get("published") or {}).get("date-parts",[]) if isinstance(item,dict) else []
-        if not parts or not isinstance(parts[0],list) or not parts[0] or len(parts[0])>3:
+        pub=item.get("published") if isinstance(item,dict) else None
+        parts=pub.get("date-parts") if isinstance(pub,dict) else None
+        if not isinstance(parts,list) or not parts or not isinstance(parts[0],list) or not 1<=len(parts[0])<=3:
             continue
         try:
             y,m,d=(parts[0]+[1,1])[:3]
-            date=datetime(y,m,d,tzinfo=timezone.utc).date().isoformat()
-        except (ValueError,TypeError):
+            publication=datetime(y,m,d,tzinfo=timezone.utc).date()
+        except (ValueError,TypeError,OverflowError):
             continue
-        if date>=since:
+        if since<=publication<=today:
             bounded.append(item)
     return bounded
+
+def fetch(topic,limit,notify=lambda *_a,**_k:None,guard=lambda _:None):
+    # The reply cannot change the fixed host or path.
+    q=parse.urlencode({"query.title":TOPICS[topic],"rows":limit})
+    req=request.Request("https://api.crossref.org/works?"+q,
+                        headers={"User-Agent":"PaperInbox/1.1","Accept":"application/json"})
+    opener=request.build_opener(NoRedirect)
+    deadline=time.monotonic()+13
+    for attempt in range(1,3):
+        guard("fetch")
+        try:
+            with opener.open(req,timeout=min(6,max(.25,deadline-time.monotonic()))) as response:
+                raw=response.read(512*1024+1)
+            return decode_works(raw,limit)
+        except HTTPError as e:
+            status, retry=e.code,(e.headers or {}).get("Retry-After","")
+            e.close()
+            if status not in (429,500,502,503,504) or attempt==2:
+                raise
+            if retry and (not retry.isdecimal() or len(retry)>2 or int(retry)>2):
+                raise
+            delay=int(retry) if retry else .75
+        except (URLError,TimeoutError) as e:
+            if attempt==2 or (isinstance(e,URLError) and not isinstance(e.reason,TimeoutError)):
+                raise
+            status,delay="timeout",.75
+        if time.monotonic()+delay>=deadline:
+            raise TimeoutError("retry would exceed the scan budget")
+        notify("retry",status=status,delay_s=delay)
+        until=time.monotonic()+delay
+        while time.monotonic()<until:
+            guard("retry_wait"); time.sleep(min(.1,max(0,until-time.monotonic())))
+    raise RuntimeError("unexpected retry exhaustion")
+
+def markdown_for(topic,filed):
+    lines=["# Paper Inbox reading brief","",f"Topic: {topic}",""]
+    for row in filed:
+        # Escape markdown syntax; never create an executable link from a title.
+        caption=re.sub(r"([\\`*_[\]<>])",r"\\\1",row["title"])
+        lines.extend([f"- {caption}",f"  - DOI: {row['link']}",
+                      f"  - Match evidence: {', '.join(row['evidence']) or 'topic phrase'}"])
+    return "\n".join(lines)+"\n"
 
 def now():
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
@@ -130,13 +179,13 @@ def run(root,topic="agents",limit=12,provider=fetch,printer=print,guard=lambda _
     event("open",topic=topic,limit=limit,model="local-multinomial-naive-bayes")
     try:
         check("fetch")
-        event("fetch",source="Crossref Works API",query=TOPICS[topic],lookback_days=365)
-        rows=provider(topic=topic,limit=limit)
+        event("fetch",source="Crossref Works API" if provider is fetch else "local replay fixture",query=TOPICS[topic],lookback_days=365)
+        rows=fetch(topic,limit,notify=event,guard=check) if provider is fetch else provider(topic=topic,limit=limit)
         check("rank")
         records={}; invalid=0; duplicates=0
         for raw in rows:
             check("rank")
-            row=normalise(raw)
+            row=normalise(raw,topic)
             if row is None:
                 invalid+=1
             elif row["doi"] in records:
@@ -146,7 +195,7 @@ def run(root,topic="agents",limit=12,provider=fetch,printer=print,guard=lambda _
                 event("classify",doi=row["doi"],label=row["label"],margin=row["margin"],evidence=row["evidence"])
         ranked=sorted((v for v in records.values() if v["label"]=="agent"),key=lambda v:(-v["margin"],v["doi"]))
         check("store")
-        filed=[]
+        filed=[]; cached_brief=None; brief_path=None
         db=sqlite3.connect(root/"inbox.sqlite3",timeout=3)
         try:
             with db:
@@ -156,13 +205,26 @@ def run(root,topic="agents",limit=12,provider=fetch,printer=print,guard=lambda _
                     cursor=db.execute("INSERT OR IGNORE INTO papers VALUES (?,?,?)",(x["doi"],json.dumps(x,ensure_ascii=True),now()))
                     if cursor.rowcount:
                         filed.append(x)
+                if filed:
+                    cached_brief=markdown_for(topic,filed)
+                    db.execute("CREATE TABLE IF NOT EXISTS briefs (run_id TEXT PRIMARY KEY, body TEXT NOT NULL)")
+                    db.execute("INSERT INTO briefs VALUES (?,?)",(ident,cached_brief))
                 check("store")
         finally:
             db.close()
+        if cached_brief:
+            try:
+                target=root/("brief-"+ident+".md")
+                with target.open("x",encoding="utf-8") as f:
+                    f.write(cached_brief)
+                brief_path=target
+                event("brief",file=target.name)
+            except OSError as e:
+                event("brief_export_failed",error=type(e).__name__,preserved_in_database=True)
         stats={"received":len(rows),"invalid":invalid,"duplicates_in_response":duplicates,
                "matched":len(ranked),"filed":len(filed),"already_filed":len(ranked)-len(filed)}
         event("close",**stats)
-        return {**stats,"run":ident,"new":filed}
+        return {**stats,"run":ident,"new":filed,"brief_path":brief_path}
     except StopRun:
         event("stopped",reason="operator cancellation")
         raise
@@ -175,30 +237,66 @@ def main():
     parser.add_argument("--workspace",type=Path,default=Path("state"))
     parser.add_argument("--topic",choices=TOPICS,default="agents")
     parser.add_argument("--limit",type=int,choices=range(1,26),default=12)
+    parser.add_argument("--fixture",type=Path,help="local Crossref-format envelope; never makes a network call")
+    parser.add_argument("--cycles",type=int,choices=range(1,25),default=1,metavar="1..24")
+    parser.add_argument("--interval",type=int,default=60,help="seconds between scan starts, 0..86400 (minimum 30 for live repeats)")
     opts=parser.parse_args()
+    if not 0<=opts.interval<=86400 or (opts.cycles>1 and not opts.fixture and opts.interval<30):
+        parser.error("invalid interval (use at least 30 seconds for live repeats)")
     def stop(_sig,_frame):
         raise StopRun()
     signal.signal(signal.SIGINT,stop)
     signal.signal(signal.SIGTERM,stop)
     def printer(stage,fields):
         print(f"{stage.upper():<10} {json.dumps(fields, ensure_ascii=True)}",flush=True)
-    stamp=now()
-    print(f"PAPER INBOX  |  {stamp}",flush=True)
+    def stop_check():
+        if (opts.workspace/"STOP").exists():
+            raise StopRun()
+    def pause(remaining):
+        while remaining>0:
+            stop_check()
+            before=time.monotonic()
+            time.sleep(min(.25,remaining))
+            remaining-=time.monotonic()-before
+    print(f"PAPER INBOX  |  {now()}",flush=True)
+    failures=0
+    provider=fetch
+    if opts.fixture:
+        def provider(**kwargs):
+            with opts.fixture.open("rb") as f:
+                return decode_works(f.read(512*1024+1),kwargs["limit"])
     try:
-        summary=run(opts.workspace,opts.topic,opts.limit,printer=printer)
+        for n in range(1,opts.cycles+1):
+            stop_check()
+            start=time.monotonic()
+            printer("cycle",{"cycle":n,"total":opts.cycles})
+            try:
+                summary=run(opts.workspace,opts.topic,opts.limit,provider=provider,printer=printer)
+            except StopRun:
+                raise
+            except Exception as e:
+                failures+=1
+                print(f"Scan could not complete: {type(e).__name__}. See audit.jsonl.",file=sys.stderr,flush=True)
+                if failures>=2:
+                    return 1
+            else:
+                failures=0
+                print("\nREADING QUEUE",flush=True)
+                if not summary["new"]:
+                    print("No new relevant records.",flush=True)
+                for row in summary["new"]:
+                    title=ascii(row["title"])[1:-1]
+                    print(f"  {title}\n  {row['link']}",flush=True)
+                if summary["brief_path"]:
+                    print(f"Saved brief: {summary['brief_path'].name}",flush=True)
+            if n<opts.cycles:
+                rest=max(0,opts.interval-(time.monotonic()-start))
+                printer("waiting",{"next_cycle":n+1,"seconds":round(rest,2)})
+                pause(rest)
+        return 1 if failures else 0
     except StopRun:
-        print("Stopped by operator.",file=sys.stderr)
+        print("Stopped by operator.",file=sys.stderr,flush=True)
         return 2
-    except Exception as e:
-        print(f"Scan could not complete: {type(e).__name__}. See audit.jsonl.",file=sys.stderr)
-        return 1
-    print("\nREADING QUEUE")
-    if not summary["new"]:
-        print("No new relevant records.")
-    for p in summary["new"]:
-        title=ascii(p["title"])[1:-1]
-        print(f"  {title}\n  {p['link']}",flush=True)
-    return 0
 
 if __name__=="__main__":
     raise SystemExit(main())

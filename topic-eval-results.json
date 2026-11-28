@@ -1,0 +1,14 @@
+{
+  "initial": {
+    "true_positive": 7,
+    "true_negative": 2,
+    "false_positive": 8,
+    "false_negative": 3
+  },
+  "iterated": {
+    "true_positive": 9,
+    "true_negative": 10,
+    "false_positive": 0,
+    "false_negative": 1
+  }
+}

@@ -9,8 +9,19 @@
   rolls back inserted records; it does not undo a committed run.
 - Ctrl-C / SIGTERM cancel the foreground process. A STOP marker blocks later
   stages and runs; a marker by itself does not interrupt a request already in flight.
-- The service has an eight-second socket timeout and a response size cap.
+- The service has an six-second socket timeout and a response size cap.
   This small demo uses SQLite's local process coordination, not a distributed
   lock; use a trusted workspace and never run against another user's directory.
-- Included tests are our own defensive regression tests, not the official
-  Trap Pack. The organizer's copy will be run if it becomes available.
+- The 12 workflow tests are separate from the four official fixture probes.
+
+## Iteration checks
+- One retry only, limited to selected transient statuses or a socket timeout.
+  An HTTP Retry-After value over two seconds (including a date) is not retried.
+- Topic phrases classify metadata; only a trusted CLI option selects the topic
+  and the optional local replay file. The default collector never follows DOI
+  links. Reading briefs and queue entries are committed together in SQLite;
+  the Markdown file is a derivative, with export failures audited.
+- The bounded scheduler stops after two unsuccessful consecutive scans.
+  While waiting for another scan, the STOP flag is checked every quarter second.
+- The four first-party Research & Study Trap Pack fixtures have been exercised
+  against the actual response parser; see TRAP-PACK.md for the results and scope.

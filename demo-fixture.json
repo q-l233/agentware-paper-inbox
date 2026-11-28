@@ -1,0 +1,114 @@
+{
+  "message": {
+    "items": [
+      {
+        "DOI": "10.5555/fixture-agent-collaboration",
+        "title": [
+          "Benchmarking LLM multi-agent collaboration"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2026,
+              11,
+              14
+            ]
+          ]
+        }
+      },
+      {
+        "DOI": "10.5555/fixture-tool-using-agents",
+        "title": [
+          "Tool-using agents for language model workflows"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2026,
+              11,
+              14
+            ]
+          ]
+        }
+      },
+      {
+        "DOI": "10.5555/fixture-planner-eval",
+        "title": [
+          "Evaluating autonomous agents for long-horizon planning"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2026,
+              11,
+              14
+            ]
+          ]
+        }
+      },
+      {
+        "DOI": "10.5555/fixture-cross-topic",
+        "title": [
+          "Retrieval-augmented generation with query rewriting"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2026,
+              11,
+              14
+            ]
+          ]
+        }
+      },
+      {
+        "DOI": "10.5555/fixture-legacy-agent",
+        "title": [
+          "A procedural language for field agent models"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2026,
+              11,
+              14
+            ]
+          ]
+        }
+      },
+      {
+        "DOI": "10.5555/fixture-off-topic",
+        "title": [
+          "Nitrate uptake in tomato roots"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2026,
+              11,
+              14
+            ]
+          ]
+        }
+      },
+      {
+        "DOI": "10.5555/fixture-agent-collaboration",
+        "title": [
+          "Benchmarking LLM multi-agent collaboration"
+        ],
+        "published": {
+          "date-parts": [
+            [
+              2026,
+              11,
+              14
+            ]
+          ]
+        }
+      },
+      {
+        "published": "invalid input shape"
+      }
+    ]
+  }
+}

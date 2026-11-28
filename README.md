@@ -1,19 +1,41 @@
 # Paper Inbox
 
-An unattended research-intake agent. On a schedule or one command, it searches the most relevant Crossref records for a topic and considers records dated in the last year, ranks new finds with a small explainable local text model, and files the results in a durable SQLite reading queue. The operator sees a live trace and gets a DOI-linked briefing. No accounts, API keys, third-party packages, or paid calls.
+Paper Inbox is a small, unattended research-intake agent. It independently
+checks public research metadata, ranks it for the topic you picked, and files
+new papers into a deduplicated queue with a plain Markdown reading brief.
+No accounts, dependencies, private data, or paid calls.
 
-## Run
+[Watch a complete live run, a repeated run, and the kill switch](paper-inbox-demo.mp4) · [Official Trap Pack checks](TRAP-PACK.md) · [Safety and limits](SAFETY.md)
 
-Python 3.10+ with its standard library and outbound HTTPS to api.crossref.org:
+## Judge quick start: less than a minute, zero network calls
+
+Requires Python 3.10+ with its standard library. From a fresh clone, choose a new
+local workspace; this fixture is synthetic and is labelled as such in the trace.
 
 ```sh
-python3 paper_inbox.py --workspace ./state --topic agents --limit 8
-python3 paper_inbox.py --workspace ./state --topic agents --limit 8
+python3 paper_inbox.py --fixture demo-fixture.json --workspace ./judge-demo --cycles 2 --interval 0
 python3 -m unittest discover -v
 ```
 
-The second run skips DOIs already in the queue. Use `--topic retrieval` for retrieval-augmented generation. The first command is also suitable for a trusted cron job; scheduling is not installed automatically. Inspect `state/audit.jsonl` for decisions and failures, and query `state/inbox.sqlite3` for the full accepted metadata. Press Ctrl-C to cancel, or create `state/STOP` to keep unattended scans stopped. Remove that marker when ready to resume.
+The first cycle files three matching, unique records and writes a reading brief.
+The second cycle leaves that brief intact, files nothing twice, and logs three
+already-filed finds. Inspect `judge-demo/audit.jsonl` and `judge-demo/brief-*.md`.
+See the [topic quality evaluation](EVALUATION.md) and its limitations.
 
-The model is a deliberately small, uncalibrated Naive Bayes filter for a narrow English-language domain. It ranks metadata, not full text; a high score is not a claim about quality, truth, or peer review. Results can omit useful papers. A failed request prints an error and does not file phantom records. See [Agent details](AGENT.md) and [Safety](SAFETY.md).
+## Live, or run several unattended checks
 
-[Watch the actual unattended run](paper-inbox-demo.mp4) · [Execution trace](live-crossref.jsonl) · [Timed console transcript](demo-terminal.json)
+```sh
+python3 paper_inbox.py --workspace ./state --topic agents --limit 8
+python3 paper_inbox.py --workspace ./state --topic retrieval --cycles 3 --interval 60
+```
+
+Live mode requires outbound HTTPS to `api.crossref.org` only. No credentials or
+setup. The source returns candidate Crossref records; the agent rejects
+malformed, stale and future records, and ranks the rest. The local model is a
+coarse English metadata filter, not a judge of research quality or a full-text
+reader. [Live audit trail](updated-live-crossref.jsonl).
+
+Press Ctrl-C to stop the foreground process or `touch state/STOP` to stop a
+scheduled loop; remove the marker to resume. The agent never posts data, sends
+messages, or makes paid calls. The scheduler is optional and bounded to 24 cycles
+per invocation; external schedulers can run it with one cycle as needed.

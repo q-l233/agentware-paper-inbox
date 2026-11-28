@@ -1,0 +1,20 @@
+agents	1	Benchmarking LLM multi-agent collaboration in controlled tasks
+agents	1	How large language model agents use external tools
+agents	1	Autonomous agents for uncertainty aware planning
+agents	1	Reproducible evaluation of agentic workflows
+agents	1	Agent benchmark for long horizon language model planning
+agents	0	Retrieval augmented generation improves document grounding
+agents	0	Efficient reranking for retrieval-augmented generation
+agents	0	A procedural language for field agent models
+agents	0	Language models and citation quality in science
+agents	0	Tomato growth and nitrate accumulation under irrigation
+retrieval	1	Retrieval-augmented generation with query rewriting
+retrieval	1	A retrieval grounding benchmark for language model answers
+retrieval	1	Reranking candidate documents for grounded answer generation
+retrieval	1	Corpus quality in RAG pipelines
+retrieval	1	Evidence retrieval for language model answers
+retrieval	0	Tracking LLM agents planning with external tools
+retrieval	0	Cooperative autonomous agents in simulated environments
+retrieval	0	Teaching language models with a classification benchmark
+retrieval	0	Image retrieval in a historical museum archive
+retrieval	0	Tomato roots and nitrogen uptake after rainfall

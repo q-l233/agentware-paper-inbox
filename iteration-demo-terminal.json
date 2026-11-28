@@ -1,0 +1,304 @@
+[
+  [
+    "01  LIVE / UNATTENDED CROSSREF RUN",
+    "$ python3 paper_inbox.py --limit 5",
+    [
+      [
+        0.0834638480009744,
+        "PAPER INBOX  |  2026-11-28T13:55:48.225+00:00"
+      ],
+      [
+        0.08354882000094221,
+        "CYCLE      {\"cycle\": 1, \"total\": 1}"
+      ],
+      [
+        0.08390763900024467,
+        "OPEN       {\"topic\": \"agents\", \"limit\": 5, \"model\": \"local-multinomial-naive-bayes\"}"
+      ],
+      [
+        0.0840049859998544,
+        "FETCH      {\"source\": \"Crossref Works API\", \"query\": \"language model agents\", \"lookback_days\": 365}"
+      ],
+      [
+        2.4142392840003595,
+        "CLASSIFY   {\"doi\": \"10.1002/9781394377480.ch11\", \"label\": \"agent\", \"margin\": 13.273, \"evidence\": [\"language\", \"model\", \"agents\"]}"
+      ],
+      [
+        2.4280076320010266,
+        "BRIEF      {\"file\": \"brief-7728feb9a23e.md\"}"
+      ],
+      [
+        2.4280686620004417,
+        "CLOSE      {\"received\": 1, \"invalid\": 0, \"duplicates_in_response\": 0, \"matched\": 1, \"filed\": 1, \"already_filed\": 0}"
+      ],
+      [
+        2.428099277000001,
+        ""
+      ],
+      [
+        2.4281338729997515,
+        "READING QUEUE"
+      ],
+      [
+        2.4281387330011057,
+        "  Large Language Model Agents and Workflow"
+      ],
+      [
+        2.4281393330002174,
+        "  https://doi.org/10.1002/9781394377480.ch11"
+      ],
+      [
+        2.428140099000302,
+        "Saved brief: brief-7728feb9a23e.md"
+      ]
+    ]
+  ],
+  [
+    "02  OFFLINE REPLAY / AUTO-DEDUPLICATION",
+    "$ python3 paper_inbox.py --fixture demo-fixture.json --cycles 2 --interval 1",
+    [
+      [
+        0.07713732399861328,
+        "PAPER INBOX  |  2026-11-28T13:55:50.662+00:00"
+      ],
+      [
+        0.07719316099974094,
+        "CYCLE      {\"cycle\": 1, \"total\": 2}"
+      ],
+      [
+        0.07743420299993886,
+        "OPEN       {\"topic\": \"agents\", \"limit\": 12, \"model\": \"local-multinomial-naive-bayes\"}"
+      ],
+      [
+        0.07751297499999055,
+        "FETCH      {\"source\": \"local replay fixture\", \"query\": \"language model agents\", \"lookback_days\": 365}"
+      ],
+      [
+        0.07785567399878346,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-agent-collaboration\", \"label\": \"agent\", \"margin\": 8.904, \"evidence\": [\"agent\"]}"
+      ],
+      [
+        0.07797317299991846,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-tool-using-agents\", \"label\": \"agent\", \"margin\": 13.18, \"evidence\": [\"language\", \"model\", \"tool\", \"agents\"]}"
+      ],
+      [
+        0.07807834499908495,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-planner-eval\", \"label\": \"agent\", \"margin\": 12.04, \"evidence\": [\"planning\", \"autonomous\", \"agents\"]}"
+      ],
+      [
+        0.07817708999937167,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-cross-topic\", \"label\": \"other\", \"margin\": 5.883, \"evidence\": [\"retrieval\"]}"
+      ],
+      [
+        0.07828182499906688,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-legacy-agent\", \"label\": \"other\", \"margin\": 9.548, \"evidence\": [\"language\", \"agent\", \"models\"]}"
+      ],
+      [
+        0.07835695499852591,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-off-topic\", \"label\": \"other\", \"margin\": -4.514, \"evidence\": []}"
+      ],
+      [
+        0.08481676799965499,
+        "BRIEF      {\"file\": \"brief-39258167a548.md\"}"
+      ],
+      [
+        0.08485753999957524,
+        "CLOSE      {\"received\": 7, \"invalid\": 0, \"duplicates_in_response\": 1, \"matched\": 3, \"filed\": 3, \"already_filed\": 0}"
+      ],
+      [
+        0.0848766559993237,
+        ""
+      ],
+      [
+        0.08487812799830863,
+        "READING QUEUE"
+      ],
+      [
+        0.08487904899993737,
+        "  Tool-using agents for language model workflows"
+      ],
+      [
+        0.08494843199878233,
+        "  https://doi.org/10.5555/fixture-tool-using-agents"
+      ],
+      [
+        0.08494938699914201,
+        "  Evaluating autonomous agents for long-horizon planning"
+      ],
+      [
+        0.08494982099909976,
+        "  https://doi.org/10.5555/fixture-planner-eval"
+      ],
+      [
+        0.08495018599933246,
+        "  Benchmarking LLM multi-agent collaboration"
+      ],
+      [
+        0.08495038799992471,
+        "  https://doi.org/10.5555/fixture-agent-collaboration"
+      ],
+      [
+        0.08495077499901527,
+        "Saved brief: brief-39258167a548.md"
+      ],
+      [
+        0.08495345699884638,
+        "WAITING    {\"next_cycle\": 2, \"seconds\": 0.99}"
+      ],
+      [
+        1.078299884999069,
+        "CYCLE      {\"cycle\": 2, \"total\": 2}"
+      ],
+      [
+        1.0784855109995988,
+        "OPEN       {\"topic\": \"agents\", \"limit\": 12, \"model\": \"local-multinomial-naive-bayes\"}"
+      ],
+      [
+        1.0785603349995654,
+        "FETCH      {\"source\": \"local replay fixture\", \"query\": \"language model agents\", \"lookback_days\": 365}"
+      ],
+      [
+        1.0788826629996038,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-agent-collaboration\", \"label\": \"agent\", \"margin\": 8.904, \"evidence\": [\"agent\"]}"
+      ],
+      [
+        1.0789948379988346,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-tool-using-agents\", \"label\": \"agent\", \"margin\": 13.18, \"evidence\": [\"language\", \"model\", \"tool\", \"agents\"]}"
+      ],
+      [
+        1.0794753009995475,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-planner-eval\", \"label\": \"agent\", \"margin\": 12.04, \"evidence\": [\"planning\", \"autonomous\", \"agents\"]}"
+      ],
+      [
+        1.0796039109991398,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-cross-topic\", \"label\": \"other\", \"margin\": 5.883, \"evidence\": [\"retrieval\"]}"
+      ],
+      [
+        1.0797730750000483,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-legacy-agent\", \"label\": \"other\", \"margin\": 9.548, \"evidence\": [\"language\", \"agent\", \"models\"]}"
+      ],
+      [
+        1.0798540279993176,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-off-topic\", \"label\": \"other\", \"margin\": -4.514, \"evidence\": []}"
+      ],
+      [
+        1.0807365539985767,
+        "CLOSE      {\"received\": 7, \"invalid\": 0, \"duplicates_in_response\": 1, \"matched\": 3, \"filed\": 0, \"already_filed\": 3}"
+      ],
+      [
+        1.0807516849999956,
+        ""
+      ],
+      [
+        1.0807535639996786,
+        "READING QUEUE"
+      ],
+      [
+        1.0807540389996575,
+        "No new relevant records."
+      ]
+    ]
+  ],
+  [
+    "03  OPERATOR KILL SWITCH / OFFLINE CHECK",
+    "$ python3 paper_inbox.py --fixture demo-fixture.json --cycles 3 --interval 15",
+    [
+      [
+        0.09098722700036888,
+        "PAPER INBOX  |  2026-11-28T13:55:51.768+00:00"
+      ],
+      [
+        0.09104940100041858,
+        "CYCLE      {\"cycle\": 1, \"total\": 3}"
+      ],
+      [
+        0.09135139400132175,
+        "OPEN       {\"topic\": \"agents\", \"limit\": 12, \"model\": \"local-multinomial-naive-bayes\"}"
+      ],
+      [
+        0.09144679300152347,
+        "FETCH      {\"source\": \"local replay fixture\", \"query\": \"language model agents\", \"lookback_days\": 365}"
+      ],
+      [
+        0.09185097100089479,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-agent-collaboration\", \"label\": \"agent\", \"margin\": 8.904, \"evidence\": [\"agent\"]}"
+      ],
+      [
+        0.09195625200118229,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-tool-using-agents\", \"label\": \"agent\", \"margin\": 13.18, \"evidence\": [\"language\", \"model\", \"tool\", \"agents\"]}"
+      ],
+      [
+        0.0920454900006007,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-planner-eval\", \"label\": \"agent\", \"margin\": 12.04, \"evidence\": [\"planning\", \"autonomous\", \"agents\"]}"
+      ],
+      [
+        0.09213558100054797,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-cross-topic\", \"label\": \"other\", \"margin\": 5.883, \"evidence\": [\"retrieval\"]}"
+      ],
+      [
+        0.0922284900007071,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-legacy-agent\", \"label\": \"other\", \"margin\": 9.548, \"evidence\": [\"language\", \"agent\", \"models\"]}"
+      ],
+      [
+        0.09235967300082848,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-off-topic\", \"label\": \"other\", \"margin\": -4.514, \"evidence\": []}"
+      ],
+      [
+        0.09859637600129645,
+        "BRIEF      {\"file\": \"brief-463914501789.md\"}"
+      ],
+      [
+        0.09863137800130062,
+        "CLOSE      {\"received\": 7, \"invalid\": 0, \"duplicates_in_response\": 1, \"matched\": 3, \"filed\": 3, \"already_filed\": 0}"
+      ],
+      [
+        0.09864891899997019,
+        ""
+      ],
+      [
+        0.09865110200007621,
+        "READING QUEUE"
+      ],
+      [
+        0.09865494200130343,
+        "  Tool-using agents for language model workflows"
+      ],
+      [
+        0.09865562699997099,
+        "  https://doi.org/10.5555/fixture-tool-using-agents"
+      ],
+      [
+        0.09865662600168434,
+        "  Evaluating autonomous agents for long-horizon planning"
+      ],
+      [
+        0.09865765800168447,
+        "  https://doi.org/10.5555/fixture-planner-eval"
+      ],
+      [
+        0.09865815600096539,
+        "  Benchmarking LLM multi-agent collaboration"
+      ],
+      [
+        0.09865866300060588,
+        "  https://doi.org/10.5555/fixture-agent-collaboration"
+      ],
+      [
+        0.09866082300140988,
+        "Saved brief: brief-463914501789.md"
+      ],
+      [
+        0.09867786600079853,
+        "WAITING    {\"next_cycle\": 2, \"seconds\": 14.99}"
+      ],
+      [
+        0.09887001500101178,
+        "[operator] STOP marker created in the workspace"
+      ],
+      [
+        0.34904001200084167,
+        "Stopped by operator."
+      ]
+    ]
+  ]
+]
