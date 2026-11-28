@@ -1,0 +1,38 @@
+[
+  [
+    0.0644,
+    "PAPER INBOX  |  2026-11-28T13:24:58.616+00:00"
+  ],
+  [
+    0.0656,
+    "OPEN       {\"topic\": \"agents\", \"limit\": 5, \"model\": \"local-multinomial-naive-bayes\"}"
+  ],
+  [
+    0.0658,
+    "FETCH      {\"source\": \"Crossref Works API\", \"query\": \"language model agents\", \"lookback_days\": 365}"
+  ],
+  [
+    5.1284,
+    "CLASSIFY   {\"doi\": \"10.1002/9781394377480.ch11\", \"label\": \"agent\", \"margin\": 11.273, \"evidence\": [\"language\", \"model\", \"agents\"]}"
+  ],
+  [
+    5.135,
+    "CLOSE      {\"received\": 1, \"invalid\": 0, \"duplicates_in_response\": 0, \"matched\": 1, \"filed\": 1, \"already_filed\": 0}"
+  ],
+  [
+    5.135,
+    ""
+  ],
+  [
+    5.135,
+    "READING QUEUE"
+  ],
+  [
+    5.135,
+    "  Large Language Model Agents and Workflow"
+  ],
+  [
+    5.135,
+    "  https://doi.org/10.1002/9781394377480.ch11"
+  ]
+]

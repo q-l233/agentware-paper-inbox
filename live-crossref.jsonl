@@ -1,0 +1,4 @@
+{"run":"0b7d395c7916","ts":"2026-11-28T13:24:58.616+00:00","stage":"open","topic":"agents","limit":5,"model":"local-multinomial-naive-bayes"}
+{"run":"0b7d395c7916","ts":"2026-11-28T13:24:58.617+00:00","stage":"fetch","source":"Crossref Works API","query":"language model agents","lookback_days":365}
+{"run":"0b7d395c7916","ts":"2026-11-28T13:25:03.680+00:00","stage":"classify","doi":"10.1002/9781394377480.ch11","label":"agent","margin":11.273,"evidence":["language","model","agents"]}
+{"run":"0b7d395c7916","ts":"2026-11-28T13:25:03.686+00:00","stage":"close","received":1,"invalid":0,"duplicates_in_response":0,"matched":1,"filed":1,"already_filed":0}
