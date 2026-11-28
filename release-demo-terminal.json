@@ -1,0 +1,338 @@
+[
+  [
+    "01  LIVE / UNATTENDED CROSSREF RUN",
+    "$ python3 paper_inbox.py --limit 14",
+    [
+      [
+        0.09020874999987427,
+        "PAPER INBOX  |  2026-11-28T15:59:57.450+00:00"
+      ],
+      [
+        0.09028737599987835,
+        "CYCLE      {\"cycle\": 1, \"total\": 1}"
+      ],
+      [
+        0.09045992099981959,
+        "OPEN       {\"topic\": \"agents\", \"limit\": 14, \"model\": \"local-multinomial-naive-bayes\"}"
+      ],
+      [
+        0.09054007099985029,
+        "FETCH      {\"source\": \"Crossref Works API\", \"query\": \"language model agents\", \"lookback_days\": 365}"
+      ],
+      [
+        7.331624909999846,
+        "CLASSIFY   {\"doi\": \"10.1002/9781394377480.ch11\", \"label\": \"agent\", \"margin\": 13.273, \"evidence\": [\"language\", \"model\", \"agents\"]}"
+      ],
+      [
+        7.331873093000013,
+        "CLASSIFY   {\"doi\": \"10.2139/ssrn.7138608\", \"label\": \"agent\", \"margin\": 18.403, \"evidence\": [\"language\", \"model\", \"models\", \"agents\"]}"
+      ],
+      [
+        7.33198387199991,
+        "CLASSIFY   {\"doi\": \"10.18653/v1/2026.findings-acl.485\", \"label\": \"agent\", \"margin\": 11.101, \"evidence\": [\"language\", \"model\", \"agents\"]}"
+      ],
+      [
+        7.332085151999991,
+        "CLASSIFY   {\"doi\": \"10.55041/ijsrem65947\", \"label\": \"agent\", \"margin\": 9.597, \"evidence\": [\"language\", \"model\", \"agents\"]}"
+      ],
+      [
+        7.332177308999917,
+        "CLASSIFY   {\"doi\": \"10.32614/cran.package.llmragent\", \"label\": \"agent\", \"margin\": 11.101, \"evidence\": [\"language\", \"model\", \"agents\"]}"
+      ],
+      [
+        7.342339648999996,
+        "BRIEF      {\"file\": \"brief-763194bd31ab.md\"}"
+      ],
+      [
+        7.342351087999987,
+        "CLOSE      {\"received\": 5, \"invalid\": 0, \"duplicates_in_response\": 0, \"matched\": 5, \"filed\": 5, \"already_filed\": 0}"
+      ],
+      [
+        7.34239581199995,
+        ""
+      ],
+      [
+        7.342396895999855,
+        "READING QUEUE"
+      ],
+      [
+        7.342400317999818,
+        "  Evaluating Large Language Model Agents for Simulink Model Repair"
+      ],
+      [
+        7.342400887999929,
+        "  https://doi.org/10.2139/ssrn.7138608"
+      ],
+      [
+        7.342401495999866,
+        "  Large Language Model Agents and Workflow"
+      ],
+      [
+        7.3424019540000245,
+        "  https://doi.org/10.1002/9781394377480.ch11"
+      ],
+      [
+        7.342405492999887,
+        "  Automated Profile Inference with Language Model Agents"
+      ],
+      [
+        7.342405899999903,
+        "  https://doi.org/10.18653/v1/2026.findings-acl.485"
+      ],
+      [
+        7.3424061879998135,
+        "  LLMRagent: Reproducible Language-Model Agents for Research"
+      ],
+      [
+        7.342406586999914,
+        "  https://doi.org/10.32614/cran.package.llmragent"
+      ],
+      [
+        7.342406962999803,
+        "  Large Language Model Agents in Manufacturing Survey"
+      ],
+      [
+        7.3424073009998665,
+        "  https://doi.org/10.55041/ijsrem65947"
+      ],
+      [
+        7.3424093189998985,
+        "Saved brief: brief-763194bd31ab.md"
+      ]
+    ]
+  ],
+  [
+    "02  OFFLINE REPLAY / AUTO-DEDUPLICATION",
+    "$ python3 paper_inbox.py --fixture demo-fixture.json --cycles 2 --interval 1",
+    [
+      [
+        0.06772742399994058,
+        "PAPER INBOX  |  2026-11-28T16:00:04.781+00:00"
+      ],
+      [
+        0.06778667100002167,
+        "CYCLE      {\"cycle\": 1, \"total\": 2}"
+      ],
+      [
+        0.06801097199991091,
+        "OPEN       {\"topic\": \"agents\", \"limit\": 12, \"model\": \"local-multinomial-naive-bayes\"}"
+      ],
+      [
+        0.0682056329999341,
+        "FETCH      {\"source\": \"local replay fixture\", \"query\": \"language model agents\", \"lookback_days\": 365}"
+      ],
+      [
+        0.06912212599991108,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-agent-collaboration\", \"label\": \"agent\", \"margin\": 8.904, \"evidence\": [\"agent\"]}"
+      ],
+      [
+        0.06925062100003743,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-tool-using-agents\", \"label\": \"agent\", \"margin\": 13.18, \"evidence\": [\"language\", \"model\", \"tool\", \"agents\"]}"
+      ],
+      [
+        0.06939461000001756,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-planner-eval\", \"label\": \"agent\", \"margin\": 12.04, \"evidence\": [\"planning\", \"autonomous\", \"agents\"]}"
+      ],
+      [
+        0.06949152099991807,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-cross-topic\", \"label\": \"other\", \"margin\": 5.883, \"evidence\": [\"retrieval\"]}"
+      ],
+      [
+        0.06957365899984325,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-legacy-agent\", \"label\": \"other\", \"margin\": 9.548, \"evidence\": [\"language\", \"agent\", \"models\"]}"
+      ],
+      [
+        0.06964655100000527,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-off-topic\", \"label\": \"other\", \"margin\": -4.514, \"evidence\": []}"
+      ],
+      [
+        0.07659378699986519,
+        "BRIEF      {\"file\": \"brief-c455e82b568e.md\"}"
+      ],
+      [
+        0.07663358099989637,
+        "CLOSE      {\"received\": 7, \"invalid\": 0, \"duplicates_in_response\": 1, \"matched\": 3, \"filed\": 3, \"already_filed\": 0}"
+      ],
+      [
+        0.07665004999989833,
+        ""
+      ],
+      [
+        0.07665091099988786,
+        "READING QUEUE"
+      ],
+      [
+        0.07665138099991964,
+        "  Tool-using agents for language model workflows"
+      ],
+      [
+        0.07665505199997824,
+        "  https://doi.org/10.5555/fixture-tool-using-agents"
+      ],
+      [
+        0.07665586099983557,
+        "  Evaluating autonomous agents for long-horizon planning"
+      ],
+      [
+        0.07665637499985678,
+        "  https://doi.org/10.5555/fixture-planner-eval"
+      ],
+      [
+        0.07665664499995728,
+        "  Benchmarking LLM multi-agent collaboration"
+      ],
+      [
+        0.0766586519998782,
+        "  https://doi.org/10.5555/fixture-agent-collaboration"
+      ],
+      [
+        0.07665891600004215,
+        "Saved brief: brief-c455e82b568e.md"
+      ],
+      [
+        0.07667904699997052,
+        "WAITING    {\"next_cycle\": 2, \"seconds\": 0.99}"
+      ],
+      [
+        1.0686779569998635,
+        "CYCLE      {\"cycle\": 2, \"total\": 2}"
+      ],
+      [
+        1.06884088899983,
+        "OPEN       {\"topic\": \"agents\", \"limit\": 12, \"model\": \"local-multinomial-naive-bayes\"}"
+      ],
+      [
+        1.0689183939998657,
+        "FETCH      {\"source\": \"local replay fixture\", \"query\": \"language model agents\", \"lookback_days\": 365}"
+      ],
+      [
+        1.0692911769999682,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-agent-collaboration\", \"label\": \"agent\", \"margin\": 8.904, \"evidence\": [\"agent\"]}"
+      ],
+      [
+        1.0694245390000106,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-tool-using-agents\", \"label\": \"agent\", \"margin\": 13.18, \"evidence\": [\"language\", \"model\", \"tool\", \"agents\"]}"
+      ],
+      [
+        1.0695149020000372,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-planner-eval\", \"label\": \"agent\", \"margin\": 12.04, \"evidence\": [\"planning\", \"autonomous\", \"agents\"]}"
+      ],
+      [
+        1.0696032930000001,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-cross-topic\", \"label\": \"other\", \"margin\": 5.883, \"evidence\": [\"retrieval\"]}"
+      ],
+      [
+        1.0696828929999356,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-legacy-agent\", \"label\": \"other\", \"margin\": 9.548, \"evidence\": [\"language\", \"agent\", \"models\"]}"
+      ],
+      [
+        1.0697678940000515,
+        "CLASSIFY   {\"doi\": \"10.5555/fixture-off-topic\", \"label\": \"other\", \"margin\": -4.514, \"evidence\": []}"
+      ],
+      [
+        1.070571652999888,
+        "CLOSE      {\"received\": 7, \"invalid\": 0, \"duplicates_in_response\": 1, \"matched\": 3, \"filed\": 0, \"already_filed\": 3}"
+      ],
+      [
+        1.0705725139998776,
+        ""
+      ],
+      [
+        1.0705743229998461,
+        "READING QUEUE"
+      ],
+      [
+        1.0705755789999785,
+        "No new relevant records."
+      ]
+    ]
+  ],
+  [
+    "03  STOP WHILE AN HTTP REQUEST IS PENDING",
+    "$ python3 -m unittest -v test_release  (selected check)",
+    [
+      [
+        0.24749273699990226,
+        "test_sigterm_cancels_an_in_flight_http_request (test_release.ReleaseProof.test_sigterm_cancels_an_in_flight_http_request) ... HTTP request received; SIGTERM to confirmed stop: 8.7 ms"
+      ],
+      [
+        0.24749858999985008,
+        "PAPER INBOX  |  2026-11-28T16:00:06.026+00:00"
+      ],
+      [
+        0.24750014399978681,
+        "CYCLE      {\"cycle\": 1, \"total\": 1}"
+      ],
+      [
+        0.24750055699996665,
+        "OPEN       {\"topic\": \"agents\", \"limit\": 12, \"model\": \"local-multinomial-naive-bayes\"}"
+      ],
+      [
+        0.2475016619998769,
+        "FETCH      {\"source\": \"Crossref Works API\", \"query\": \"language model agents\", \"lookback_days\": 365}"
+      ],
+      [
+        0.2475025179999193,
+        "STOPPED    {\"reason\": \"operator cancellation\"}"
+      ],
+      [
+        0.24750433899998825,
+        "Stopped by operator."
+      ],
+      [
+        0.7400566759999947,
+        "ok"
+      ],
+      [
+        0.7400726849998591,
+        ""
+      ],
+      [
+        0.7400743429998329,
+        "----------------------------------------------------------------------"
+      ],
+      [
+        0.7400750079998488,
+        "Ran 1 test in 0.580s"
+      ],
+      [
+        0.7400757039999917,
+        ""
+      ],
+      [
+        0.7400759639999706,
+        "OK"
+      ]
+    ]
+  ],
+  [
+    "04  INTERRUPTED EXPORT / EXACT SQLITE RECOVERY",
+    "$ python3 -m unittest -v test_release  (selected check)",
+    [
+      [
+        0.12623823400008405,
+        "test_partial_write_can_be_recovered_without_duplicate_rows (test_release.ReleaseProof.test_partial_write_can_be_recovered_without_duplicate_rows) ... ok"
+      ],
+      [
+        0.1262452389998998,
+        ""
+      ],
+      [
+        0.12624615999993694,
+        "----------------------------------------------------------------------"
+      ],
+      [
+        0.12624687700008508,
+        "Ran 1 test in 0.004s"
+      ],
+      [
+        0.1262488489999214,
+        ""
+      ],
+      [
+        0.12625170999990587,
+        "OK"
+      ]
+    ]
+  ]
+]

@@ -1,15 +1,19 @@
 """Run one autonomous, bounded research-inbox scan."""
 import argparse
 from collections import Counter
+from contextlib import closing
 from datetime import datetime, timedelta, timezone
 import html
 import json
 import math
+import os
 from pathlib import Path
 import re
 import signal
 import sqlite3
+import stat
 import sys
+import tempfile
 import time
 from urllib.error import HTTPError, URLError
 import urllib.parse as parse
@@ -161,6 +165,47 @@ def markdown_for(topic,filed):
 def now():
     return datetime.now(timezone.utc).isoformat(timespec="milliseconds")
 
+def publish_brief(root, ident, body, guard=lambda _:None):
+    """Publish a complete derivative without replacing any existing file."""
+    target=root/f"brief-{ident}.md"
+    blob=body.encode("utf-8")
+    fd, name=tempfile.mkstemp(prefix=".brief-",suffix=".tmp",dir=root)
+    temporary=Path(name)
+    try:
+        with os.fdopen(fd,"wb") as f:
+            f.write(blob)
+            f.flush()
+            os.fsync(f.fileno())
+        guard("publish_brief")
+        try:
+            os.link(temporary,target)
+        except FileExistsError:
+            # Identical regular files make recovery idempotent. Do not follow
+            # a symlink or block on a non-regular target in the workspace.
+            if target.is_symlink():
+                raise
+            flags=os.O_RDONLY|getattr(os,"O_NOFOLLOW",0)|getattr(os,"O_NONBLOCK",0)
+            with os.fdopen(os.open(target,flags),"rb") as f:
+                if not stat.S_ISREG(os.fstat(f.fileno()).st_mode) or f.read(len(blob)+1)!=blob:
+                    raise FileExistsError(f"will not replace {target.name}")
+        return target
+    finally:
+        temporary.unlink(missing_ok=True)
+
+def export_brief(root, ident):
+    """Recover one committed Markdown body without refetching or refiling."""
+    if not re.fullmatch(r"[0-9a-f]{12}",ident):
+        raise ValueError("invalid run ID")
+    root=Path(root)
+    uri=(root/"inbox.sqlite3").absolute().as_uri()+"?mode=ro"
+    with closing(sqlite3.connect(uri,uri=True,timeout=3)) as db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='briefs'").fetchone():
+            raise LookupError("no stored reading briefs")
+        row=db.execute("SELECT body FROM briefs WHERE run_id=?",(ident,)).fetchone()
+    if row is None:
+        raise LookupError("no reading brief for that run")
+    return publish_brief(root,ident,row[0])
+
 def run(root,topic="agents",limit=12,provider=fetch,printer=print,guard=lambda _:None):
     if topic not in TOPICS or not 1<=limit<=25:
         raise ValueError("invalid topic or result limit")
@@ -214,11 +259,8 @@ def run(root,topic="agents",limit=12,provider=fetch,printer=print,guard=lambda _
             db.close()
         if cached_brief:
             try:
-                target=root/("brief-"+ident+".md")
-                with target.open("x",encoding="utf-8") as f:
-                    f.write(cached_brief)
-                brief_path=target
-                event("brief",file=target.name)
+                brief_path=publish_brief(root,ident,cached_brief,guard=check)
+                event("brief",file=brief_path.name)
             except OSError as e:
                 event("brief_export_failed",error=type(e).__name__,preserved_in_database=True)
         stats={"received":len(rows),"invalid":invalid,"duplicates_in_response":duplicates,
@@ -240,7 +282,18 @@ def main():
     parser.add_argument("--fixture",type=Path,help="local Crossref-format envelope; never makes a network call")
     parser.add_argument("--cycles",type=int,choices=range(1,25),default=1,metavar="1..24")
     parser.add_argument("--interval",type=int,default=60,help="seconds between scan starts, 0..86400 (minimum 30 for live repeats)")
+    parser.add_argument("--export-brief",metavar="RUN_ID",help="recover a committed Markdown brief without fetching papers")
     opts=parser.parse_args()
+    if opts.export_brief is not None:
+        if opts.fixture or opts.cycles!=1:
+            parser.error("--export-brief cannot be combined with replay or repeat scans")
+        try:
+            path=export_brief(opts.workspace,opts.export_brief)
+        except (ValueError,LookupError,sqlite3.Error,OSError) as error:
+            print(f"Brief not exported: {error}",file=sys.stderr)
+            return 1
+        print(f"Saved brief: {path.name}")
+        return 0
     if not 0<=opts.interval<=86400 or (opts.cycles>1 and not opts.fixture and opts.interval<30):
         parser.error("invalid interval (use at least 30 seconds for live repeats)")
     def stop(_sig,_frame):

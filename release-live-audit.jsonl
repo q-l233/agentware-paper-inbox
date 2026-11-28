@@ -1,0 +1,9 @@
+{"run":"763194bd31ab","ts":"2026-11-28T15:59:57.450+00:00","stage":"open","topic":"agents","limit":14,"model":"local-multinomial-naive-bayes"}
+{"run":"763194bd31ab","ts":"2026-11-28T15:59:57.450+00:00","stage":"fetch","source":"Crossref Works API","query":"language model agents","lookback_days":365}
+{"run":"763194bd31ab","ts":"2026-11-28T16:00:04.691+00:00","stage":"classify","doi":"10.1002/9781394377480.ch11","label":"agent","margin":13.273,"evidence":["language","model","agents"]}
+{"run":"763194bd31ab","ts":"2026-11-28T16:00:04.692+00:00","stage":"classify","doi":"10.2139/ssrn.7138608","label":"agent","margin":18.403,"evidence":["language","model","models","agents"]}
+{"run":"763194bd31ab","ts":"2026-11-28T16:00:04.692+00:00","stage":"classify","doi":"10.18653/v1/2026.findings-acl.485","label":"agent","margin":11.101,"evidence":["language","model","agents"]}
+{"run":"763194bd31ab","ts":"2026-11-28T16:00:04.692+00:00","stage":"classify","doi":"10.55041/ijsrem65947","label":"agent","margin":9.597,"evidence":["language","model","agents"]}
+{"run":"763194bd31ab","ts":"2026-11-28T16:00:04.692+00:00","stage":"classify","doi":"10.32614/cran.package.llmragent","label":"agent","margin":11.101,"evidence":["language","model","agents"]}
+{"run":"763194bd31ab","ts":"2026-11-28T16:00:04.702+00:00","stage":"brief","file":"brief-763194bd31ab.md"}
+{"run":"763194bd31ab","ts":"2026-11-28T16:00:04.702+00:00","stage":"close","received":5,"invalid":0,"duplicates_in_response":0,"matched":5,"filed":5,"already_filed":0}

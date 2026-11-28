@@ -1,0 +1,13 @@
+source	topic	title
+https://aclanthology.org/2023.emnlp-main.187/	agents	API-Bank: A Comprehensive Benchmark for Tool-Augmented LLMs
+https://aclanthology.org/2026.eacl-long.143/	agents	Live API-Bench: 2500+ Live APIs for Testing Multi-Step Tool Calling
+https://aclanthology.org/2026.realm-1.51/	agents	MCPAgentBench: A Real-world Task Benchmark for Evaluating LLM Agent MCP Tool Use
+https://aclanthology.org/2025.findings-naacl.157/	retrieval	MIRAGE: A Metric-Intensive Benchmark for Retrieval-Augmented Generation Evaluation
+https://aclanthology.org/2026.eacl-long.8/	retrieval	T2-RAGBench: Text-and-Table Benchmark for Evaluating Retrieval-Augmented Generation
+https://aclanthology.org/2026.acl-long.755/	retrieval	ViDoRe V3: A Comprehensive Evaluation of Retrieval Augmented Generation in Complex Real-World Scenarios
+https://aclanthology.org/2024.naacl-long.20/	retrieval	ARES: An Automated Evaluation Framework for Retrieval-Augmented Generation Systems
+https://aclanthology.org/2026.lrec-1.427/	retrieval	LIT-RAGBench: Benchmarking Generator Capabilities of Large Language Models in Retrieval-Augmented Generation
+https://aclanthology.org/2025.icnlsp-1.24/	other	Tokenization and Morphology in Multilingual Language Models: A Comparative Analysis of mT5 and ByT5
+https://aclanthology.org/2025.loresmt-1.8/	other	Jamo-Level Subword Tokenization in Low-Resource Korean Machine Translation
+https://aclanthology.org/2026.africanlp-main.10/	other	The Token Tax: Systematic Bias in Multilingual Tokenization
+https://aclanthology.org/2025.loreslm-1.11/	other	Low-Resource Interlinear Translation: Morphology-Enhanced Neural Models for Ancient Greek

@@ -9,10 +9,10 @@
   rolls back inserted records; it does not undo a committed run.
 - Ctrl-C / SIGTERM cancel the foreground process. A STOP marker blocks later
   stages and runs; a marker by itself does not interrupt a request already in flight.
-- The service has an six-second socket timeout and a response size cap.
+- The service has a six-second socket timeout and a response size cap.
   This small demo uses SQLite's local process coordination, not a distributed
   lock; use a trusted workspace and never run against another user's directory.
-- The 12 workflow tests are separate from the four official fixture probes.
+- The 17 workflow tests are separate from the four official fixture probes.
 
 ## Iteration checks
 - One retry only, limited to selected transient statuses or a socket timeout.
@@ -25,3 +25,13 @@
   While waiting for another scan, the STOP flag is checked every quarter second.
 - The four first-party Research & Study Trap Pack fixtures have been exercised
   against the actual response parser; see TRAP-PACK.md for the results and scope.
+
+## Interrupted export
+
+Queue records and the full reading brief are committed to SQLite together. The
+Markdown derivative is staged in a private same-directory file and published
+only after its complete content is flushed. A signal before publication can
+leave the committed data for later export, but no partial final brief. Existing
+different files are not overwritten. An uncatchable OS kill can leave a hidden
+temporary file; the SQLite source remains the recovery path. This is not a
+distributed or power-loss durability guarantee.

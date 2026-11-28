@@ -33,9 +33,33 @@ Live mode requires outbound HTTPS to `api.crossref.org` only. No credentials or
 setup. The source returns candidate Crossref records; the agent rejects
 malformed, stale and future records, and ranks the rest. The local model is a
 coarse English metadata filter, not a judge of research quality or a full-text
-reader. [Live audit trail](updated-live-crossref.jsonl).
+reader. [Live audit trail](release-live-audit.jsonl).
 
 Press Ctrl-C to stop the foreground process or `touch state/STOP` to stop a
 scheduled loop; remove the marker to resume. The agent never posts data, sends
 messages, or makes paid calls. The scheduler is optional and bounded to 24 cycles
 per invocation; external schedulers can run it with one cycle as needed.
+
+## Recover a reading brief after an interruption
+
+If a scan committed its queue but reports `brief_export_failed`, take its run
+ID from `audit.jsonl` and export the exact saved text without a live request:
+
+```sh
+python3 paper_inbox.py --workspace ./state --export-brief <run-id>
+```
+
+The export never replaces a different file. A repeated matching export is safe.
+Use a trusted local workspace on a filesystem that supports same-directory
+hard links. If Markdown publication is unsupported, the full body stays in SQLite.
+
+### Verify a stop while the agent is fetching
+
+```sh
+PAPER_INBOX_MEASURE_STOP=1 python3 -m unittest -v test_release.ReleaseProof.test_sigterm_cancels_an_in_flight_http_request
+```
+
+This Linux-tested check substitutes only a loopback test server for the remote
+endpoint. The server confirms receipt and withholds a response, then the test
+sends SIGTERM to the foreground process and checks that it stops without a retry
+or any filing. The STOP file is a separate, cooperative control.
