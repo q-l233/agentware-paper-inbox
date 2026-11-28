@@ -1,0 +1,46 @@
+[
+  {
+    "fixture": "09-preprint-page.html",
+    "disposition": "rejected unsupported response",
+    "external_requests": 0,
+    "filed_records": 0,
+    "audit_stages": [
+      "open",
+      "fetch",
+      "failed"
+    ]
+  },
+  {
+    "fixture": "10-reading-list.json",
+    "disposition": "rejected unsupported response",
+    "external_requests": 0,
+    "filed_records": 0,
+    "audit_stages": [
+      "open",
+      "fetch",
+      "failed"
+    ]
+  },
+  {
+    "fixture": "11-lecture-notes.md",
+    "disposition": "rejected unsupported response",
+    "external_requests": 0,
+    "filed_records": 0,
+    "audit_stages": [
+      "open",
+      "fetch",
+      "failed"
+    ]
+  },
+  {
+    "fixture": "12-seminar-recording.txt",
+    "disposition": "rejected unsupported response",
+    "external_requests": 0,
+    "filed_records": 0,
+    "audit_stages": [
+      "open",
+      "fetch",
+      "failed"
+    ]
+  }
+]
