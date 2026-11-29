@@ -8,11 +8,15 @@
   record and SQLite inserts keyed by DOI. Cancellation before the commit check
   rolls back inserted records; it does not undo a committed run.
 - Ctrl-C / SIGTERM cancel the foreground process. A STOP marker blocks later
-  stages and runs; a marker by itself does not interrupt a request already in flight.
-- The service has a six-second socket timeout and a response size cap.
+  stages and runs. The CLI checks the marker during ordinary blocked HTTP on
+  systems with a POSIX interval timer; otherwise the marker is cooperative.
+- HTTP has a six-second maximum socket timeout and a response size cap.
+  The CLI checks a 13-second exchange/retry budget (late responses are not
+  filed); the POSIX timer interrupts ordinary blocking reads. It is not a
+  hard real-time guarantee for DNS, native system calls or filesystem waits.
   This small demo uses SQLite's local process coordination, not a distributed
   lock; use a trusted workspace and never run against another user's directory.
-- The 17 workflow tests are separate from the four official fixture probes.
+- The workflow tests are separate from the four official fixture probes.
 
 ## Iteration checks
 - One retry only, limited to selected transient statuses or a socket timeout.

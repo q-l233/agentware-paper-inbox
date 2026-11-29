@@ -93,6 +93,13 @@ class ReleaseProof(unittest.TestCase):
             self.assertEqual(app.export_brief(root,ident).read_bytes(),body.encode())
 
     def test_sigterm_cancels_an_in_flight_http_request(self):
+        self._verify_in_flight_stop(use_marker=False)
+
+    @unittest.skipUnless(hasattr(signal,"setitimer"),"POSIX timer required for in-flight marker stop")
+    def test_stop_file_cancels_an_in_flight_http_request_on_posix(self):
+        self._verify_in_flight_stop(use_marker=True)
+
+    def _verify_in_flight_stop(self,use_marker):
         received, release = threading.Event(), threading.Event()
         calls=[]
         class Slow(BaseHTTPRequestHandler):
@@ -124,7 +131,10 @@ raise SystemExit(p.main())
             try:
                 self.assertTrue(received.wait(5), "server must receive the request before stop")
                 start=time.monotonic()
-                proc.send_signal(signal.SIGTERM)
+                if use_marker:
+                    (root/"STOP").touch()
+                else:
+                    proc.send_signal(signal.SIGTERM)
                 out,err=proc.communicate(timeout=2)
                 elapsed=time.monotonic()-start
                 self.assertEqual(proc.returncode,2,(out,err))
@@ -135,7 +145,7 @@ raise SystemExit(p.main())
                 self.assertFalse((root/"inbox.sqlite3").exists())
                 self.assertEqual(list(root.glob("brief-*.md")),[])
                 if os.environ.get("PAPER_INBOX_MEASURE_STOP")=="1":
-                    print(f"HTTP request received; SIGTERM to confirmed stop: {elapsed*1000:.1f} ms")
+                    print(f"HTTP request received; {'STOP file' if use_marker else 'SIGTERM'} to confirmed stop: {elapsed*1000:.1f} ms")
                     print(out, end="")
                     print(err, end="")
             finally:

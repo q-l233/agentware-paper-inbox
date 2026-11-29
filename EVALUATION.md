@@ -100,3 +100,19 @@ One actual unattended six-cycle run from an empty workspace then filed
 no new filings, the wide page-two probe found 12 previously unseen DOIs
 with 12 titles not seen in the preceding briefs. The following scan returned
 to page one. [Timed live audit summary](page-recovery-live.json).
+
+### Headless interruption of an outstanding request
+
+On the Linux CLI, we compared the STOP-file control against the same owned
+loopback test server with a pending response. The prior build had not
+returned after the two-second observation limit; it was then cleaned up by
+the test. The updated build exited in 258–260 ms across three repeat trials
+after the workspace marker was created. Each run logged cancellation, made
+one request, and did not retry or create a database or brief. The existing
+foreground SIGTERM test still passes. These are controlled test observations,
+not internet latency guarantees or a claim that Windows has the POSIX timer.
+A separately simulated late valid reply also results in no filing after the
+test's shorter exchange budget. A fresh normal Crossref scan on the updated
+CLI filed eight entries and created its brief. The original demo still shows
+the foreground cancellation test; the README gives the new marker test
+command for independent reproduction.

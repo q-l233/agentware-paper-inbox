@@ -1,7 +1,7 @@
 """Run one autonomous, bounded research-inbox scan."""
 import argparse
 from collections import Counter
-from contextlib import closing
+from contextlib import closing, contextmanager
 from datetime import datetime, timedelta, timezone
 import html
 import json
@@ -22,6 +22,8 @@ import urllib.request as request
 from uuid import uuid4
 
 TOPICS = {"agents":"language model agents", "retrieval":"retrieval augmented generation"}
+FETCH_BUDGET_S = 13
+STOP_POLL_S = .25
 DOI = re.compile(r"10\.\d{4,9}/[-._;()/:a-z0-9+%]+", re.I)
 WORDS = re.compile(r"[a-z][a-z0-9]{1,}")
 SIGNALS = {
@@ -156,7 +158,27 @@ def decode_works(raw,limit,today=None,lookback_days=365):
             bounded.append(item)
     return bounded
 
-def fetch(topic,limit,notify=lambda *_a,**_k:None,guard=lambda _:None,lookback_days=365,page_offset=0):
+@contextmanager
+def watch_request(deadline, guard, enabled):
+    # The first-party CLI owns its main thread. Do not claim ownership of
+    # another timer or change signal handling for embedded callers.
+    if not enabled or not hasattr(signal,"setitimer") or signal.getitimer(signal.ITIMER_REAL)!=(0,0):
+        yield
+        return
+    def tick(_sig,_frame):
+        guard("fetch_wait")
+        if time.monotonic()>=deadline:
+            raise TimeoutError("request exceeded the fetch budget")
+    old=signal.signal(signal.SIGALRM,tick)
+    try:
+        signal.setitimer(signal.ITIMER_REAL,max(.001,min(STOP_POLL_S,deadline-time.monotonic())),STOP_POLL_S)
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL,0)
+        signal.signal(signal.SIGALRM,old)
+
+def fetch(topic,limit,notify=lambda *_a,**_k:None,guard=lambda _:None,lookback_days=365,page_offset=0,
+          watch_wait=False):
     # The reply cannot change the fixed host or path.
     today=datetime.now(timezone.utc).date()
     if lookback_days not in (45,365):
@@ -173,12 +195,19 @@ def fetch(topic,limit,notify=lambda *_a,**_k:None,guard=lambda _:None,lookback_d
     req=request.Request("https://api.crossref.org/works?"+q,
                         headers={"User-Agent":"PaperInbox/1.1","Accept":"application/json"})
     opener=request.build_opener(NoRedirect)
-    deadline=time.monotonic()+13
+    deadline=time.monotonic()+FETCH_BUDGET_S
     for attempt in range(1,3):
         guard("fetch")
+        remaining=deadline-time.monotonic()
+        if remaining<=0:
+            raise TimeoutError("request exceeded the fetch budget")
         try:
-            with opener.open(req,timeout=min(6,max(.25,deadline-time.monotonic()))) as response:
-                raw=response.read(512*1024+1)
+            with watch_request(deadline,guard,watch_wait):
+                with opener.open(req,timeout=min(6,remaining)) as response:
+                    raw=response.read(512*1024+1)
+            guard("fetch")
+            if time.monotonic()>=deadline:
+                raise TimeoutError("request exceeded the fetch budget")
             return decode_works(raw,limit,today,lookback_days)
         except HTTPError as e:
             status, retry=e.code,(e.headers or {}).get("Retry-After","")
@@ -304,23 +333,29 @@ def recover_pending(root, notify, check):
 
 QUERY_LANES={"wide":(365,0),"recent":(45,0),"second-wide-page":(365,1)}
 
-def next_query_lane(root, topic):
+def next_query_lane(root, topic, limit):
     db_path=root/"inbox.sqlite3"
     if not db_path.exists():
         return "wide"
     uri=db_path.absolute().as_uri()+"?mode=ro"
     with closing(sqlite3.connect(uri,uri=True,timeout=3)) as db:
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='topic_query_schedule'").fetchone():
+            row=db.execute("SELECT lane, page_size FROM topic_query_schedule WHERE topic=?",(topic,)).fetchone()
+            if row:
+                lane,saved_limit=row
+                return lane if lane in QUERY_LANES and saved_limit==limit else "wide"
         if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='topic_query_lanes'").fetchone():
             row=db.execute("SELECT lane FROM topic_query_lanes WHERE topic=?",(topic,)).fetchone()
             if row:
-                return row[0] if row[0] in QUERY_LANES else "wide"
+                # Legacy rows have no recorded page size.
+                return "recent" if row[0]=="recent" else "wide"
         if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='topic_queries'").fetchone():
             row=db.execute("SELECT lookback FROM topic_queries WHERE topic=?",(topic,)).fetchone()
             if row and row[0]==45:
                 return "recent"
     return "wide"
 
-def run(root,topic="agents",limit=12,provider=fetch,printer=print,guard=lambda _:None):
+def run(root,topic="agents",limit=12,provider=fetch,printer=print,guard=lambda _:None,watch_wait=False):
     if topic not in TOPICS or not 1<=limit<=25:
         raise ValueError("invalid topic or result limit")
     root=Path(root)
@@ -341,13 +376,13 @@ def run(root,topic="agents",limit=12,provider=fetch,printer=print,guard=lambda _
         recover_pending(root,event,check)
         check("fetch")
         live=provider is fetch
-        lane=next_query_lane(root,topic) if live else "wide"
+        lane=next_query_lane(root,topic,limit) if live else "wide"
         lookback,page=QUERY_LANES[lane]
         offset=page*limit
         event("fetch",source="Crossref Works API" if live else "local replay fixture",
               query=TOPICS[topic],lookback_days=lookback,page_offset=offset)
         rows=fetch(topic,limit,notify=event,guard=check,lookback_days=lookback,
-                   page_offset=offset) if live else provider(topic=topic,limit=limit)
+                   page_offset=offset,watch_wait=watch_wait) if live else provider(topic=topic,limit=limit)
         check("rank")
         records={}; invalid=0; duplicates=0
         for raw in rows:
@@ -394,9 +429,9 @@ def run(root,topic="agents",limit=12,provider=fetch,printer=print,guard=lambda _
                         upcoming="recent"
                     elif lane=="recent" and not filed:
                         upcoming="second-wide-page"
-                    db.execute("CREATE TABLE IF NOT EXISTS topic_query_lanes "
-                               "(topic TEXT PRIMARY KEY, lane TEXT NOT NULL)")
-                    db.execute("INSERT OR REPLACE INTO topic_query_lanes VALUES (?,?)",(topic,upcoming))
+                    db.execute("CREATE TABLE IF NOT EXISTS topic_query_schedule "
+                               "(topic TEXT PRIMARY KEY, lane TEXT NOT NULL, page_size INTEGER NOT NULL)")
+                    db.execute("INSERT OR REPLACE INTO topic_query_schedule VALUES (?,?,?)",(topic,upcoming,limit))
                 check("store")
         finally:
             db.close()
@@ -469,7 +504,7 @@ def main():
             start=time.monotonic()
             printer("cycle",{"cycle":n,"total":opts.cycles})
             try:
-                summary=run(opts.workspace,opts.topic,opts.limit,provider=provider,printer=printer)
+                summary=run(opts.workspace,opts.topic,opts.limit,provider=provider,printer=printer,watch_wait=not opts.fixture)
             except StopRun:
                 raise
             except Exception as e:

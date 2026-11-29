@@ -20,7 +20,10 @@ An all-duplicate or title-concentrated wide scan schedules the narrow scan.
 Only if the narrow scan yields no new filings does it schedule the second
 wide page before returning to page one. An unsuccessful request does not
 advance that choice. The offset is either zero or the current result limit.
-The agent never increases its normal query count.
+A changed limit resets that topic to page one; archived DOIs are preserved.
+The agent never increases its normal query count. On POSIX the live CLI's
+request timer watches for the workspace STOP marker and the fetch budget,
+without replacing an already active timer or enabling a timer for fixture runs.
 A transactional outbox checks for pending briefs at the next scan before
 contacting Crossref. Operator STOP applies to recovery too.
 

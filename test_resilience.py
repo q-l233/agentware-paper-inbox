@@ -189,3 +189,43 @@ app.run(sys.argv[1],provider=lambda **_: [{"DOI":"10.2000/pending","title":["LLM
                 with self.subTest(days=days,offset=offset), self.assertRaises(ValueError):
                     app.fetch("agents",12,lookback_days=days,page_offset=offset)
             connection.assert_not_called()
+
+    def test_restart_with_changed_limit_does_not_use_old_page_boundary(self):
+        from io import BytesIO
+        from unittest.mock import Mock
+        today=app.datetime.now(app.timezone.utc).date()
+        candidates=[{"DOI":f"10.2000/record-{i}", "title":[f"LLM agents for tool calling {i}"],
+                     "published":{"date-parts":[[today.year,today.month,today.day]]}}
+                    for i in range(60)]
+        for limit,expected in ((8,0),(12,12),(25,13)):
+            with self.subTest(limit=limit), tempfile.TemporaryDirectory() as d:
+                calls=[]
+                def response(req,**_):
+                    query=parse_qs(urlsplit(req.full_url).query)
+                    offset=int(query.get("offset",["0"])[0])
+                    rows=int(query["rows"][0])
+                    calls.append((rows,offset))
+                    return BytesIO(json.dumps({"message":{"items":candidates[offset:offset+rows]}}).encode())
+                opener=Mock()
+                opener.open.side_effect=response
+                with patch.object(app.request,"build_opener",return_value=opener):
+                    for _ in range(3):
+                        app.run(d,limit=12,printer=QUIET)
+                    report=app.run(d,limit=limit,printer=QUIET)
+                self.assertEqual(calls[-1],(limit,12 if limit==12 else 0))
+                self.assertEqual(report["filed"],expected)
+
+    def test_legacy_second_page_without_a_size_restarts_at_first_page(self):
+        import sqlite3
+        from contextlib import closing
+        from io import BytesIO
+        from unittest.mock import Mock
+        with tempfile.TemporaryDirectory() as d:
+            with closing(sqlite3.connect(Path(d)/"inbox.sqlite3")) as db, db:
+                db.execute("CREATE TABLE topic_query_lanes (topic TEXT PRIMARY KEY, lane TEXT NOT NULL)")
+                db.execute("INSERT INTO topic_query_lanes VALUES ('agents','second-wide-page')")
+            opener=Mock()
+            opener.open.return_value=BytesIO(b'{"message":{"items":[]}}')
+            with patch.object(app.request,"build_opener",return_value=opener):
+                app.run(d,printer=QUIET)
+            self.assertNotIn("offset",parse_qs(urlsplit(opener.open.call_args.args[0].full_url).query))

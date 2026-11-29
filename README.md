@@ -35,7 +35,9 @@ limit and checks dates again locally. If all matches are already filed, or
 at least six matches contain at most two distinct titles per three works,
 the next scan for that topic checks the most recent 45 days. If that scan
 finds nothing new, the next scan probes just page two of the 365-day search,
-then returns to the first page. The choice survives a restart. No deeper pages
+then returns to the first page. The choice survives a restart with the same
+page size. Changing `--limit` starts at page one and keeps the DOI archive.
+No deeper pages
 are queried, and there is one query per scan outside the bounded retry.
 Briefs group matching normalized titles for readability but keep each DOI and
 its metadata separate. This is not a claim that works with the same title
@@ -45,7 +47,9 @@ reader. Briefs show the source publication date at its reported precision and
 the work type when available. [Live audit trail](next-live-audit.jsonl) and [six-scan recovery trace](page-recovery-live.json).
 
 Press Ctrl-C to stop the foreground process or `touch state/STOP` to stop a
-scheduled loop; remove the marker to resume. The agent never posts data, sends
+scheduled loop; remove the marker to resume. The Linux/macOS CLI also polls
+the marker while awaiting HTTP so a background run needs no PID to stop.
+The agent never posts data, sends
 messages, or makes paid calls. The scheduler is optional and bounded to 24 cycles
 per invocation; external schedulers can run it with one cycle as needed.
 
@@ -70,9 +74,11 @@ hard links. If Markdown publication is unsupported, the full body stays in SQLit
 
 ```sh
 PAPER_INBOX_MEASURE_STOP=1 python3 -m unittest -v test_release.ReleaseProof.test_sigterm_cancels_an_in_flight_http_request
+PAPER_INBOX_MEASURE_STOP=1 python3 -m unittest -v test_release.ReleaseProof.test_stop_file_cancels_an_in_flight_http_request_on_posix
 ```
 
 This Linux-tested check substitutes only a loopback test server for the remote
 endpoint. The server confirms receipt and withholds a response, then the test
-sends SIGTERM to the foreground process and checks that it stops without a retry
-or any filing. The STOP file is a separate, cooperative control.
+sends SIGTERM or creates a STOP file during the controlled wait. Both checks
+verify that the process stops without retrying or filing. On platforms without
+a POSIX timer, STOP remains cooperative and is checked at stage boundaries.
