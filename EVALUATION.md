@@ -73,3 +73,14 @@ answer scope for this benchmark). This is a curated diagnostic, not a blind
 estimate of real-world precision, recall, or paper quality. The
 [24-title set](cue-holdout.tsv), [7-title set](cue-second.tsv), and
 [counts](cue-evaluation.json) include source links and definitions.
+
+### Same-title entries and query diversity
+
+A measured two-cycle public retrieval scan followed the 365-day query with a
+45-day query, while keeping the same 12-row budget and without extra requests.
+The first query filed 12 DOIs across six normalized titles; the second
+filed 12 new DOIs across 12 distinct titles. See the [audit summary](title-variety-live.json).
+The writer groups equal normalized titles but does not infer equivalence or
+discard any DOI. A separate 12-row test of adding “evaluation” to the wide
+title query still returned repeated titles, so it was not adopted. These are
+one-time observations, not estimates of precision or coverage.

@@ -16,6 +16,7 @@ import sys
 import tempfile
 import time
 from urllib.error import HTTPError, URLError
+import unicodedata
 import urllib.parse as parse
 import urllib.request as request
 from uuid import uuid4
@@ -102,6 +103,18 @@ def classify(text,topic=None):
     return {"label":"agent" if match else "other","margin":round(score+(2 if signal or cue else 0),3),
             "evidence":evidence[:4],"topic_match":bool(signal or cue)}
 
+def publication_parts(item):
+    pub=item.get("published") if isinstance(item,dict) else None
+    rows=pub.get("date-parts") if isinstance(pub,dict) else None
+    parts=rows[0] if isinstance(rows,list) and rows else None
+    if not isinstance(parts,list) or not 1<=len(parts)<=3 or any(type(v) is not int for v in parts):
+        return None
+    try:
+        date=datetime(*(parts+[1,1])[:3],tzinfo=timezone.utc).date()
+    except (ValueError,TypeError,OverflowError):
+        return None
+    return date,len(parts)
+
 def normalise(item,topic=None):
     if not isinstance(item,dict) or not isinstance(item.get("DOI"),str):
         return None
@@ -115,8 +128,16 @@ def normalise(item,topic=None):
     if not title:
         return None
     classification=classify(title+" "+title+" "+clean(item.get("abstract"),600),topic)
-    return {"doi":doi,"title":title,"publisher":clean(item.get("publisher"),100),
+    record={"doi":doi,"title":title,"publisher":clean(item.get("publisher"),100),
             "link":"https://doi.org/"+parse.quote(doi,safe="/-._;():+"),**classification}
+    published=publication_parts(item)
+    if published:
+        date,precision=published
+        record["publication_date"]=date.isoformat()[:(4,7,10)[precision-1]]
+    kind=item.get("type")
+    if isinstance(kind,str) and len(kind)<=40 and re.fullmatch(r"[a-z]+(?:-[a-z]+)*",kind):
+        record["work_type"]=kind.replace("-"," ")
+    return record
 
 def decode_works(raw,limit,today=None,lookback_days=365):
     if len(raw)>512*1024:
@@ -130,16 +151,8 @@ def decode_works(raw,limit,today=None,lookback_days=365):
     since=today-timedelta(days=lookback_days)
     bounded=[]
     for item in items:
-        pub=item.get("published") if isinstance(item,dict) else None
-        parts=pub.get("date-parts") if isinstance(pub,dict) else None
-        if not isinstance(parts,list) or not parts or not isinstance(parts[0],list) or not 1<=len(parts[0])<=3:
-            continue
-        try:
-            y,m,d=(parts[0]+[1,1])[:3]
-            publication=datetime(y,m,d,tzinfo=timezone.utc).date()
-        except (ValueError,TypeError,OverflowError):
-            continue
-        if since<=publication<=today:
+        published=publication_parts(item)
+        if published and since<=published[0]<=today:
             bounded.append(item)
     return bounded
 
@@ -181,13 +194,28 @@ def fetch(topic,limit,notify=lambda *_a,**_k:None,guard=lambda _:None,lookback_d
             guard("retry_wait"); time.sleep(min(.1,max(0,until-time.monotonic())))
     raise RuntimeError("unexpected retry exhaustion")
 
+def title_key(title):
+    text=unicodedata.normalize("NFKC",title).casefold()
+    return " ".join("".join(" " if unicodedata.category(c)=="Pd" else c for c in text).split())
+
 def markdown_for(topic,filed):
     lines=["# Paper Inbox reading brief","",f"Topic: {topic}",""]
-    for row in filed:
-        # Escape markdown syntax; never create an executable link from a title.
+    groups={}
+    for i,row in enumerate(filed):
+        groups.setdefault(title_key(row["title"]) or i,[]).append(row)
+    for group in groups.values():
+        row=group[0]
         caption=re.sub(r"([\\`*_[\]<>])",r"\\\1",row["title"])
-        lines.extend([f"- {caption}",f"  - DOI: {row['link']}",
-                      f"  - Match evidence: {', '.join(row['evidence']) or 'topic phrase'}"])
+        lines.append(f"- {caption}")
+        if len(group)>1:
+            lines.append(f"  - Same title, separate DOIs ({len(group)}); they have not been merged.")
+        for row in group:
+            lines.append(f"  - DOI: {row['link']}")
+            if row.get("publication_date"):
+                lines.append(f"    - Published: {row['publication_date']}")
+            if row.get("work_type"):
+                lines.append(f"    - Type: {row['work_type']}")
+            lines.append(f"    - Match evidence: {', '.join(row['evidence']) or 'topic phrase'}")
     return "\n".join(lines)+"\n"
 
 def now():
@@ -341,7 +369,12 @@ def run(root,topic="agents",limit=12,provider=fetch,printer=print,guard=lambda _
                 # query for next time. Then return to the wider query; the
                 # budget is never more than one query per scan (plus retry).
                 if live:
-                    upcoming=45 if lookback==365 and ranked and not filed else 365
+                    # Even new DOIs may fill the first page with a few
+                    # generic titles. Treat this as a discovery signal,
+                    # never as proof that different works are duplicates.
+                    unique_titles=len({title_key(x["title"]) or x["doi"] for x in ranked})
+                    concentrated=len(ranked)>=6 and 3*unique_titles<=2*len(ranked)
+                    upcoming=45 if lookback==365 and ranked and (not filed or concentrated) else 365
                     db.execute("CREATE TABLE IF NOT EXISTS topic_queries "
                                "(topic TEXT PRIMARY KEY, lookback INTEGER NOT NULL)")
                     db.execute("INSERT OR REPLACE INTO topic_queries VALUES (?,?)",(topic,upcoming))

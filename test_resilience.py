@@ -115,3 +115,25 @@ app.run(sys.argv[1],provider=lambda **_: [{"DOI":"10.2000/pending","title":["LLM
             since=value.split(",")[0].split(":")[1]
             days.append((today-app.datetime.fromisoformat(since).date()).days)
         self.assertEqual(days,[365,365,45,365])
+
+    def test_repetitive_titles_schedule_discovery_without_discarding_any_dois(self):
+        from io import BytesIO
+        from unittest.mock import Mock
+        today=app.datetime.now(app.timezone.utc).date()
+        def record(i,title):
+            return {"DOI":f"10.2000/{i}","title":[title],
+                    "published":{"date-parts":[[today.year,today.month,today.day]]}}
+        repeated=[record(i,"Retrieval-Augmented Generation") for i in range(8)]
+        diverse=[record(i,"Retrieval-Augmented Generation chapter "+str(i)) for i in range(8,16)]
+        def encode(items):
+            return BytesIO(json.dumps({"message":{"items":items}}).encode())
+        opener=Mock()
+        opener.open.side_effect=[encode(repeated),encode(diverse),encode(diverse)]
+        with tempfile.TemporaryDirectory() as d, patch.object(app.request,"build_opener",return_value=opener):
+            self.assertEqual([app.run(d,topic="retrieval",printer=QUIET)["filed"] for _ in range(3)],[8,8,0])
+        days=[]
+        for call in opener.open.call_args_list:
+            query=parse_qs(urlsplit(call.args[0].full_url).query)["filter"][0]
+            since=query.split(",")[0].split(":")[1]
+            days.append((today-app.datetime.fromisoformat(since).date()).days)
+        self.assertEqual(days,[365,45,365])

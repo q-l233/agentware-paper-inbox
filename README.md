@@ -31,11 +31,16 @@ python3 paper_inbox.py --workspace ./state --topic retrieval --cycles 3 --interv
 
 Live mode requires outbound HTTPS to `api.crossref.org` only. No credentials or
 setup. The agent asks Crossref for the previous 365 days before taking the result
-limit and checks dates again locally. When it finds only already-filed matches,
+limit and checks dates again locally. If all matches are already filed, or
+at least six matches contain at most two distinct titles per three works,
 the next scan for that topic checks the most recent 45 days before returning
-to the wider search. It makes one query per scan outside the bounded retry. The local model is a
+to the wider search. It makes one query per scan outside the bounded retry.
+Briefs group matching normalized titles for readability but keep each DOI and
+its metadata separate. This is not a claim that works with the same title
+are equivalent. The local model is a
 coarse English metadata filter, not a judge of research quality or a full-text
-reader. [Live audit trail](next-live-audit.jsonl).
+reader. Briefs show the source publication date at its reported precision and
+the work type when available. [Live audit trail](next-live-audit.jsonl).
 
 Press Ctrl-C to stop the foreground process or `touch state/STOP` to stop a
 scheduled loop; remove the marker to resume. The agent never posts data, sends

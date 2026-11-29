@@ -1,0 +1,16 @@
+[
+  {
+    "ended_utc": "2026-11-29T07:50:58.138+00:00",
+    "lookback_days": 365,
+    "matches": 12,
+    "distinct_normalized_titles": 6,
+    "new_dois": 12
+  },
+  {
+    "ended_utc": "2026-11-29T07:51:27.758+00:00",
+    "lookback_days": 45,
+    "matches": 12,
+    "distinct_normalized_titles": 12,
+    "new_dois": 12
+  }
+]
