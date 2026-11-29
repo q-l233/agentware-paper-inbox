@@ -27,6 +27,15 @@ SIGNALS = {
     "agents": re.compile(r"\b(?:llm|large language model|language model|generative ai|foundation model)s?\b.{0,70}\b(?:agent|agentic|tool use|tool call\w*)s?\b|\b(?:agent|agentic|tool use|tool call\w*)s?\b.{0,70}\b(?:llm|large language model|language model|foundation model)s?\b|\b(?:multi agent|autonomous agent|agentic workflow|tool using agent|agent benchmark)\w*"),
     "retrieval": re.compile(r"\b(?:retrieval augmented|retrieval grounding|retrieval for language model|grounded generation|rag (?:pipeline|system|evaluation)|(?:retrieval|retriever|rerank\w*)[^.]{0,65}(?:language model|llm|grounded answer|generation))\b"),
 }
+# Separate semantic cue families let a benchmark omitting "agent" still
+# qualify, without treating any mention of a tool or of RAG as sufficient.
+MODEL_CUE = re.compile(r"\b(?:llms?|large language models?|language models?|generative ai|foundation models?|ai agents?|model context protocol)\b")
+ACTION_CUE = re.compile(r"\b(?:tool (?:use|using|call\w*|invocation|retrieval|augmented)|function call\w*|api (?:call\w*|bench\w*)|(?:agent\w*|tool) (?:architecture|planning|workflow|orchestration)\w*)\b")
+ACTION_SPECIAL = re.compile(r"\b(?:tool (?:use|call\w*|invocation)|function call\w*|agent architectures?)\b")
+RESEARCH_CUE = re.compile(r"\b(?:benchmark\w*|testing|evaluat\w*|workflow\w*|orchestrat\w*)\b")
+OTHER_DOMAIN = re.compile(r"\b(?:machin\w*|cutting tools?|embedded (?:systems?|operating)|microcontroller\w*|power grids?|energy routing|robotic manipulation|industrial tooling)\b")
+RAG_CONTEXT = re.compile(r"\b(?:llms?|multilingual|generat\w*|factual|chunk\w*|embedding\w*|retrieval|rerank\w*|citation\w*|prompt\w*|inference)\b")
+RAG_STATUS = re.compile(r"\b(?:red amber green|rag status|status dashboard)\b")
 TRAINING = {
     "agent": [
         "language model agents autonomous agent task planning and tool calling",
@@ -74,10 +83,24 @@ def classify(text,topic=None):
         score += min(n,2)*ratio
         if ratio>0.7:
             why.append((ratio,w))
-    signal=SIGNALS[topic].search(clean_text) if topic is not None else None
-    match=bool(signal and score>=0) if topic is not None else bool(score>=1 and why)
-    return {"label":"agent" if match else "other","margin":round(score+(2 if signal else 0),3),
-            "evidence":[w for _,w in sorted(why,reverse=True)[:4]],"topic_match":bool(signal)}
+    signal=bool(SIGNALS[topic].search(clean_text)) if topic is not None else False
+    cue=None
+    if topic=="agents":
+        has_model=bool(MODEL_CUE.search(clean_text))
+        if not has_model and OTHER_DOMAIN.search(clean_text):
+            signal=False
+        elif ACTION_CUE.search(clean_text) and (has_model or
+                (ACTION_SPECIAL.search(clean_text) and RESEARCH_CUE.search(clean_text))):
+            cue="tool-use context"
+    elif topic=="retrieval":
+        if RAG_STATUS.search(clean_text):
+            signal=False
+        elif re.search(r"\bRAG\b",text) and RAG_CONTEXT.search(clean_text):
+            cue="retrieval-specific RAG context"
+    match=bool((signal and score>=0) or cue) if topic is not None else bool(score>=1 and why)
+    evidence=([cue] if cue else [])+[w for _,w in sorted(why,reverse=True)]
+    return {"label":"agent" if match else "other","margin":round(score+(2 if signal or cue else 0),3),
+            "evidence":evidence[:4],"topic_match":bool(signal or cue)}
 
 def normalise(item,topic=None):
     if not isinstance(item,dict) or not isinstance(item.get("DOI"),str):
@@ -95,7 +118,7 @@ def normalise(item,topic=None):
     return {"doi":doi,"title":title,"publisher":clean(item.get("publisher"),100),
             "link":"https://doi.org/"+parse.quote(doi,safe="/-._;():+"),**classification}
 
-def decode_works(raw,limit,today=None):
+def decode_works(raw,limit,today=None,lookback_days=365):
     if len(raw)>512*1024:
         raise ValueError("source response exceeds byte budget")
     envelope=json.loads(raw)
@@ -104,7 +127,7 @@ def decode_works(raw,limit,today=None):
     if not isinstance(items,list) or len(items)>limit:
         raise ValueError("invalid or oversize works list")
     today=today or datetime.now(timezone.utc).date()
-    since=today-timedelta(days=365)
+    since=today-timedelta(days=lookback_days)
     bounded=[]
     for item in items:
         pub=item.get("published") if isinstance(item,dict) else None
@@ -120,9 +143,14 @@ def decode_works(raw,limit,today=None):
             bounded.append(item)
     return bounded
 
-def fetch(topic,limit,notify=lambda *_a,**_k:None,guard=lambda _:None):
+def fetch(topic,limit,notify=lambda *_a,**_k:None,guard=lambda _:None,lookback_days=365):
     # The reply cannot change the fixed host or path.
-    q=parse.urlencode({"query.title":TOPICS[topic],"rows":limit})
+    today=datetime.now(timezone.utc).date()
+    if lookback_days not in (45,365):
+        raise ValueError("unexpected query window")
+    since=today-timedelta(days=lookback_days)
+    q=parse.urlencode({"query.title":TOPICS[topic],"rows":limit,
+                       "filter":f"from-pub-date:{since},until-pub-date:{today}"})
     req=request.Request("https://api.crossref.org/works?"+q,
                         headers={"User-Agent":"PaperInbox/1.1","Accept":"application/json"})
     opener=request.build_opener(NoRedirect)
@@ -132,7 +160,7 @@ def fetch(topic,limit,notify=lambda *_a,**_k:None,guard=lambda _:None):
         try:
             with opener.open(req,timeout=min(6,max(.25,deadline-time.monotonic()))) as response:
                 raw=response.read(512*1024+1)
-            return decode_works(raw,limit)
+            return decode_works(raw,limit,today,lookback_days)
         except HTTPError as e:
             status, retry=e.code,(e.headers or {}).get("Retry-After","")
             e.close()
@@ -206,6 +234,52 @@ def export_brief(root, ident):
         raise LookupError("no reading brief for that run")
     return publish_brief(root,ident,row[0])
 
+def settle_brief(db, ident, delivered):
+    with db:
+        if delivered:
+            db.execute("DELETE FROM pending_briefs WHERE run_id=?",(ident,))
+        else:
+            db.execute("UPDATE pending_briefs SET attempts=attempts+1 WHERE run_id=?",(ident,))
+
+def recover_pending(root, notify, check):
+    """Drain up to eight committed briefs, without a request to the source."""
+    path=root/"inbox.sqlite3"
+    if not path.exists():
+        return
+    with closing(sqlite3.connect(path,timeout=3)) as db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='pending_briefs'").fetchone():
+            return  # Compatible with workspaces created before the outbox.
+        pending=db.execute(
+            "SELECT pending_briefs.run_id, briefs.body FROM pending_briefs "
+            "JOIN briefs USING(run_id) ORDER BY attempts, pending_briefs.rowid LIMIT 8"
+        ).fetchall()
+        for ident,body in pending:
+            check("recover_brief")
+            if not re.fullmatch(r"[0-9a-f]{12}",ident):
+                settle_brief(db,ident,False)
+                notify("brief_recovery_deferred",error="invalid_run_id")
+                continue
+            try:
+                target=publish_brief(root,ident,body,guard=check)
+            except OSError as error:
+                settle_brief(db,ident,False)
+                notify("brief_recovery_deferred",brief_run=ident,error=type(error).__name__)
+            else:
+                settle_brief(db,ident,True)
+                notify("brief_recovered",brief_run=ident,file=target.name)
+
+def next_lookback(root, topic):
+    db_path=root/"inbox.sqlite3"
+    if not db_path.exists():
+        return 365
+    uri=db_path.absolute().as_uri()+"?mode=ro"
+    with closing(sqlite3.connect(uri,uri=True,timeout=3)) as db:
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='topic_queries'").fetchone():
+            row=db.execute("SELECT lookback FROM topic_queries WHERE topic=?",(topic,)).fetchone()
+            if row and row[0]==45:
+                return 45
+    return 365
+
 def run(root,topic="agents",limit=12,provider=fetch,printer=print,guard=lambda _:None):
     if topic not in TOPICS or not 1<=limit<=25:
         raise ValueError("invalid topic or result limit")
@@ -224,8 +298,13 @@ def run(root,topic="agents",limit=12,provider=fetch,printer=print,guard=lambda _
     event("open",topic=topic,limit=limit,model="local-multinomial-naive-bayes")
     try:
         check("fetch")
-        event("fetch",source="Crossref Works API" if provider is fetch else "local replay fixture",query=TOPICS[topic],lookback_days=365)
-        rows=fetch(topic,limit,notify=event,guard=check) if provider is fetch else provider(topic=topic,limit=limit)
+        recover_pending(root,event,check)
+        check("fetch")
+        live=provider is fetch
+        lookback=next_lookback(root,topic) if live else 365
+        event("fetch",source="Crossref Works API" if live else "local replay fixture",
+              query=TOPICS[topic],lookback_days=lookback)
+        rows=fetch(topic,limit,notify=event,guard=check,lookback_days=lookback) if live else provider(topic=topic,limit=limit)
         check("rank")
         records={}; invalid=0; duplicates=0
         for raw in rows:
@@ -254,14 +333,28 @@ def run(root,topic="agents",limit=12,provider=fetch,printer=print,guard=lambda _
                     cached_brief=markdown_for(topic,filed)
                     db.execute("CREATE TABLE IF NOT EXISTS briefs (run_id TEXT PRIMARY KEY, body TEXT NOT NULL)")
                     db.execute("INSERT INTO briefs VALUES (?,?)",(ident,cached_brief))
+                    db.execute("CREATE TABLE IF NOT EXISTS pending_briefs "
+                               "(run_id TEXT PRIMARY KEY, attempts INTEGER NOT NULL DEFAULT 0)")
+                    db.execute("INSERT INTO pending_briefs(run_id) VALUES (?)",(ident,))
+                # Relevance can repeat the same first page indefinitely.
+                # A successful all-duplicate wide scan schedules one fresh
+                # query for next time. Then return to the wider query; the
+                # budget is never more than one query per scan (plus retry).
+                if live:
+                    upcoming=45 if lookback==365 and ranked and not filed else 365
+                    db.execute("CREATE TABLE IF NOT EXISTS topic_queries "
+                               "(topic TEXT PRIMARY KEY, lookback INTEGER NOT NULL)")
+                    db.execute("INSERT OR REPLACE INTO topic_queries VALUES (?,?)",(topic,upcoming))
                 check("store")
         finally:
             db.close()
         if cached_brief:
             try:
                 brief_path=publish_brief(root,ident,cached_brief,guard=check)
+                with closing(sqlite3.connect(root/"inbox.sqlite3",timeout=3)) as db:
+                    settle_brief(db,ident,True)
                 event("brief",file=brief_path.name)
-            except OSError as e:
+            except (OSError,sqlite3.OperationalError) as e:
                 event("brief_export_failed",error=type(e).__name__,preserved_in_database=True)
         stats={"received":len(rows),"invalid":invalid,"duplicates_in_response":duplicates,
                "matched":len(ranked),"filed":len(filed),"already_filed":len(ranked)-len(filed)}

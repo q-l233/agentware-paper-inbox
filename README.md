@@ -5,7 +5,7 @@ checks public research metadata, ranks it for the topic you picked, and files
 new papers into a deduplicated queue with a plain Markdown reading brief.
 No accounts, dependencies, private data, or paid calls.
 
-[Watch a complete live run, a repeated run, and the kill switch](paper-inbox-demo.mp4) · [Official Trap Pack checks](TRAP-PACK.md) · [Safety and limits](SAFETY.md)
+[Watch a complete live run, adaptive discovery, automatic recovery, and an in-flight stop](paper-inbox-demo.mp4) · [Official Trap Pack checks](TRAP-PACK.md) · [Safety and limits](SAFETY.md)
 
 ## Judge quick start: less than a minute, zero network calls
 
@@ -30,10 +30,12 @@ python3 paper_inbox.py --workspace ./state --topic retrieval --cycles 3 --interv
 ```
 
 Live mode requires outbound HTTPS to `api.crossref.org` only. No credentials or
-setup. The source returns candidate Crossref records; the agent rejects
-malformed, stale and future records, and ranks the rest. The local model is a
+setup. The agent asks Crossref for the previous 365 days before taking the result
+limit and checks dates again locally. When it finds only already-filed matches,
+the next scan for that topic checks the most recent 45 days before returning
+to the wider search. It makes one query per scan outside the bounded retry. The local model is a
 coarse English metadata filter, not a judge of research quality or a full-text
-reader. [Live audit trail](release-live-audit.jsonl).
+reader. [Live audit trail](next-live-audit.jsonl).
 
 Press Ctrl-C to stop the foreground process or `touch state/STOP` to stop a
 scheduled loop; remove the marker to resume. The agent never posts data, sends
@@ -41,6 +43,10 @@ messages, or makes paid calls. The scheduler is optional and bounded to 24 cycle
 per invocation; external schedulers can run it with one cycle as needed.
 
 ## Recover a reading brief after an interruption
+
+Each new run tries to recover up to eight committed but undelivered briefs
+before any network request. STOP also blocks recovery. This does not overwrite
+operator edits. For manual recovery or workspaces created by the old version:
 
 If a scan committed its queue but reports `brief_export_failed`, take its run
 ID from `audit.jsonl` and export the exact saved text without a live request:

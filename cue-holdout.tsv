@@ -1,0 +1,25 @@
+label	source	title
+agents	https://aclanthology.org/2026.findings-aacl.85/	CCTU: A Benchmark for Tool Use under Complex Constraints
+agents	https://aclanthology.org/2026.emnlp-industry.78/	Deploying Programmatic Tool Calling for Large-Scale Agentic Systems
+agents	https://aclanthology.org/2026.findings-acl.469/	Disambiguation-Centric Finetuning Makes Enterprise Tool-Calling LLMs More Realistic and Less Risky
+agents	https://aclanthology.org/2026.emnlp-main.659/	AgentJudgeBench: A Multi-Difficulty Benchmark for Evaluating LLM Judges on Agentic Tool-Calling
+agents	https://aclanthology.org/2026.findings-emnlp.982/	AsyncTool: Evaluating the Asynchronous Function Calling Capability under Multi-Task Scenarios
+agents	https://aclanthology.org/2026.aacl-long.44/	AgentArch: A Benchmark for Evaluating Agent Architectures in Enterprise Workflows
+agents	https://aclanthology.org/2026.acl-long.1614/	TPS-Bench: Evaluating AI Agents’ Tool Planning & Scheduling Abilities in Compounding Tasks
+agents	https://aclanthology.org/2025.findings-naacl.65/	ToolSandbox: A Stateful, Conversational, Interactive Evaluation Benchmark for LLM Tool Use Capabilities
+agents	https://aclanthology.org/2025.acl-long.1481/	Meta-Tool: Unleash Open-World Function Calling Capabilities of General-Purpose Large Language Models
+agents	https://aclanthology.org/2025.findings-acl.1258/	Retrieval Models Aren’t Tool-Savvy: Benchmarking Tool Retrieval for Large Language Models
+retrieval	https://aclanthology.org/2026.acl-long.1873/	Structure Guided Retrieval-Augmented Generation for Factual Queries
+retrieval	https://aclanthology.org/2026.acl-long.338/	All Languages Matter: Understanding and Mitigating Language Bias in Multilingual RAG
+retrieval	https://aclanthology.org/2026.findings-acl.1353/	Enhancing Multilingual RAG Systems with Debiased Language Preference-Guided Query Fusion
+retrieval	https://aclanthology.org/2026.findings-emnlp.54/	FRESCO: Benchmarking and Optimizing Re-rankers for Evolving Semantic Conflict in Retrieval-Augmented Generation
+other	https://aclanthology.org/2026.acl-long.2146/	MUTANT: A Recipe for Multilingual Tokenizer Design
+other	https://aclanthology.org/2026.lrec-1.923/	Morphemes without Borders: Evaluating Root–Pattern Morphology in Arabic Tokenizers and LLMs
+other	https://aclanthology.org/2026.emnlp-main.1783/	Equity with Efficiency: An Empirical Study of Tokenizers for Multilingual Large Language Models
+other	https://aclanthology.org/2026.findings-acl.2068/	MorphBPE: Morphology-Aware Tokenization for Efficient LLM Training
+other	https://aclanthology.org/2026.emnlp-main.1342/	GutenBench: A Taxonomy-Based Dataset for Evaluation of Information Retrieval Models
+other	https://aclanthology.org/2026.emnlp-industry.46/	From Simulation to Reality: Validating Automated Evaluation of Conversational Agents
+other	https://aclanthology.org/2026.findings-acl.636/	Code-Switching Information Retrieval: Benchmarks, Analysis, and the Limits of Current Retrievers
+other	https://aclanthology.org/2026.emnlp-main.696/	Evaluating LLM-Simulated Conversations in Modeling Inconsistent and Uncollaborative Behaviors in Human Social Interaction
+other	https://aclanthology.org/2026.emnlp-industry.175/	ChemCLIR-Bench: Benchmarking Cross-Lingual Information Retrieval in Multilingual Chemical Patents
+other	https://aclanthology.org/2026.findings-eacl.83/	Unified Multimodal Interleaved Document Representation for Retrieval

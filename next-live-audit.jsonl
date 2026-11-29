@@ -1,0 +1,12 @@
+{"run":"bdddf36ae578","ts":"2026-11-29T06:15:28.669+00:00","stage":"open","topic":"agents","limit":8,"model":"local-multinomial-naive-bayes"}
+{"run":"bdddf36ae578","ts":"2026-11-29T06:15:28.670+00:00","stage":"fetch","source":"Crossref Works API","query":"language model agents","lookback_days":365}
+{"run":"bdddf36ae578","ts":"2026-11-29T06:15:34.474+00:00","stage":"classify","doi":"10.1002/9781394377480.ch11","label":"agent","margin":13.273,"evidence":["language","model","agents"]}
+{"run":"bdddf36ae578","ts":"2026-11-29T06:15:34.475+00:00","stage":"classify","doi":"10.18653/v1/2026.findings-acl.485","label":"agent","margin":11.101,"evidence":["language","model","agents"]}
+{"run":"bdddf36ae578","ts":"2026-11-29T06:15:34.475+00:00","stage":"classify","doi":"10.2139/ssrn.7138608","label":"agent","margin":18.403,"evidence":["language","model","models","agents"]}
+{"run":"bdddf36ae578","ts":"2026-11-29T06:15:34.475+00:00","stage":"classify","doi":"10.55041/ijsrem65947","label":"agent","margin":9.597,"evidence":["language","model","agents"]}
+{"run":"bdddf36ae578","ts":"2026-11-29T06:15:34.475+00:00","stage":"classify","doi":"10.32614/cran.package.llmragent","label":"agent","margin":11.101,"evidence":["language","model","agents"]}
+{"run":"bdddf36ae578","ts":"2026-11-29T06:15:34.476+00:00","stage":"classify","doi":"10.1038/s41524-026-02213-8","label":"agent","margin":19.606,"evidence":["tool-use context","language","agent","model"]}
+{"run":"bdddf36ae578","ts":"2026-11-29T06:15:34.476+00:00","stage":"classify","doi":"10.1007/s44163-026-01360-7","label":"agent","margin":17.482,"evidence":["language","model","models","agents"]}
+{"run":"bdddf36ae578","ts":"2026-11-29T06:15:34.476+00:00","stage":"classify","doi":"10.2139/ssrn.6037936","label":"agent","margin":13.273,"evidence":["language","model","agents"]}
+{"run":"bdddf36ae578","ts":"2026-11-29T06:15:34.487+00:00","stage":"brief","file":"brief-bdddf36ae578.md"}
+{"run":"bdddf36ae578","ts":"2026-11-29T06:15:34.487+00:00","stage":"close","received":8,"invalid":0,"duplicates_in_response":0,"matched":8,"filed":8,"already_filed":0}

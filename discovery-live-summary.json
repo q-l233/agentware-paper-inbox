@@ -1,0 +1,78 @@
+[
+  {
+    "run": "d13bbe46ea4b",
+    "ts": "2026-11-29T05:20:52.179+00:00",
+    "stage": "fetch",
+    "source": "Crossref Works API",
+    "query": "language model agents",
+    "lookback_days": 365
+  },
+  {
+    "run": "d13bbe46ea4b",
+    "ts": "2026-11-29T05:20:56.357+00:00",
+    "stage": "close",
+    "received": 12,
+    "invalid": 0,
+    "duplicates_in_response": 0,
+    "matched": 12,
+    "filed": 12,
+    "already_filed": 0
+  },
+  {
+    "run": "ff27ea66ecbc",
+    "ts": "2026-11-29T05:21:22.204+00:00",
+    "stage": "fetch",
+    "source": "Crossref Works API",
+    "query": "language model agents",
+    "lookback_days": 365
+  },
+  {
+    "run": "ff27ea66ecbc",
+    "ts": "2026-11-29T05:21:26.001+00:00",
+    "stage": "close",
+    "received": 12,
+    "invalid": 0,
+    "duplicates_in_response": 0,
+    "matched": 12,
+    "filed": 2,
+    "already_filed": 10
+  },
+  {
+    "run": "15ef29fdac64",
+    "ts": "2026-11-29T05:21:52.231+00:00",
+    "stage": "fetch",
+    "source": "Crossref Works API",
+    "query": "language model agents",
+    "lookback_days": 365
+  },
+  {
+    "run": "15ef29fdac64",
+    "ts": "2026-11-29T05:21:54.906+00:00",
+    "stage": "close",
+    "received": 12,
+    "invalid": 0,
+    "duplicates_in_response": 0,
+    "matched": 12,
+    "filed": 0,
+    "already_filed": 12
+  },
+  {
+    "run": "a25781136fc2",
+    "ts": "2026-11-29T05:22:02.451+00:00",
+    "stage": "fetch",
+    "source": "Crossref Works API",
+    "query": "language model agents",
+    "lookback_days": 45
+  },
+  {
+    "run": "a25781136fc2",
+    "ts": "2026-11-29T05:22:08.435+00:00",
+    "stage": "close",
+    "received": 12,
+    "invalid": 0,
+    "duplicates_in_response": 0,
+    "matched": 12,
+    "filed": 10,
+    "already_filed": 2
+  }
+]

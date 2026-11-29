@@ -38,3 +38,38 @@ blind benchmark, population estimate, freshness test or official score.
 The agent phrase gate can miss tool-use work when the title lacks a matching
 phrase; do not use it as a comprehensive literature search.
 See [paper links and labels](public-paper-eval.tsv) and [counts](public-paper-eval-results.json).
+
+### Retrieval and autonomous recovery
+
+In one live Crossref snapshot on Nov 29, moving the 365-day filter before the
+same 12-row limit yielded 12 recent records per topic instead of 5 for agents
+and 6 for retrieval. In a separate bounded snapshot, a 45-day query found
+10 agents and 12 retrieval DOIs absent from the respective 365-day first pages.
+These are coverage observations, not precision estimates or guaranteed counts.
+
+The policy uses one normal query per scan; it narrows only after relevant
+results repeat. Regression exercises the wide, wide, narrow, wide sequence.
+New recovery tests cover STOP, a conflicting operator file and a real
+subprocess exit after atomic publication but before acknowledgement.
+
+A real three-cycle unattended agents scan filed 12, 2 and 0 new DOIs in
+successive wide queries. A new process using the same workspace then took the
+persisted narrow query and found 10 previously unseen DOIs. The
+[projected audit](discovery-live-summary.json) retains measured counts and
+query choices, not web page content. This demonstrates the resume policy,
+not paper quality.
+
+### Topic cue comparison
+
+Two curated, public ACL Anthology title-only sets were frozen for this
+comparison. They deliberately probe missing abstracts and difficult topic
+boundaries. On the 24-title set, tool-using-agent positives found increased
+from 3 of 10 to 9 of 10, and retrieval positives from 2 of 4 to 4 of 4;
+neither classifier added a false positive. On the separate 7-title set the
+agent count moved from 1 of 3 to 2 of 3 without added false positives;
+retrieval was unchanged at 2 of 2 with one false positive in both versions
+(a retrieval-augmented translation paper, outside the evidence-grounded
+answer scope for this benchmark). This is a curated diagnostic, not a blind
+estimate of real-world precision, recall, or paper quality. The
+[24-title set](cue-holdout.tsv), [7-title set](cue-second.tsv), and
+[counts](cue-evaluation.json) include source links and definitions.

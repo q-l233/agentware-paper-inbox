@@ -1,0 +1,8 @@
+label	source	title
+agents	https://aclanthology.org/2026.acl-long.1715/	R2IF: Aligning Reasoning with Decisions via Composite Rewards for Interpretable LLM Function Calling
+agents	https://aclanthology.org/2026.findings-emnlp.764/	Attributing Structured-Output Gains in Function Calling: Interface Alignment versus Procedural Transfer
+agents	https://aclanthology.org/2026.acl-long.1573/	ToolScope: Enhancing LLM Agent Tool Use through Tool Merging and Context-Aware Filtering
+retrieval	https://aclanthology.org/2026.findings-emnlp.2222/	The Bottleneck Is Retrieval, Not Reading: Diagnosing Evidence-Based Generation with RAG for Long Context Question Answering
+retrieval	https://aclanthology.org/2026.groundlm-1.18/	Lifecycle Faithfulness for Grounded Retrieval-Augmented Generation: Benchmarks, Evaluation, and the Vera-Life Controller
+other	https://aclanthology.org/2026.wassa-1.19/	Real-Time Mitigation of Negative Emotion in Customer Care Calls
+other	https://aclanthology.org/2026.eamt-1.27/	Improving Retrieval-Augmented Neural Machine Translation with Monolingual Data

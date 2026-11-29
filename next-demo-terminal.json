@@ -1,0 +1,178 @@
+[
+  [
+    "01  LIVE CROSSREF \u2022 NO HUMAN INPUT AFTER START",
+    "$ python3 paper_inbox.py --topic agents --limit 8",
+    [
+      [
+        0.09303125099995668,
+        "PAPER INBOX  |  2026-11-29T06:15:28.669+00:00"
+      ],
+      [
+        0.09308199600002354,
+        "CYCLE      {\"cycle\": 1, \"total\": 1}"
+      ],
+      [
+        0.09349615600001471,
+        "OPEN       {\"topic\": \"agents\", \"limit\": 8, \"model\": \"local-multinomial-naive-bayes\"}"
+      ],
+      [
+        0.09367352799995388,
+        "FETCH      {\"source\": \"Crossref Works API\", \"query\": \"language model agents\", \"lookback_days\": 365}"
+      ],
+      [
+        5.911507893000021,
+        "BRIEF      {\"file\": \"brief-bdddf36ae578.md\"}"
+      ],
+      [
+        5.911562312000001,
+        "CLOSE      {\"received\": 8, \"invalid\": 0, \"duplicates_in_response\": 0, \"matched\": 8, \"filed\": 8, \"already_filed\": 0}"
+      ],
+      [
+        5.911686121999992,
+        "READING QUEUE"
+      ],
+      [
+        5.911688825999931,
+        "  https://doi.org/10.1038/s41524-026-02213-8"
+      ],
+      [
+        5.911691465999979,
+        "  https://doi.org/10.2139/ssrn.7138608"
+      ],
+      [
+        5.911697447999927,
+        "  https://doi.org/10.1007/s44163-026-01360-7"
+      ],
+      [
+        5.911698292999972,
+        "  https://doi.org/10.1002/9781394377480.ch11"
+      ],
+      [
+        5.911699139000007,
+        "  https://doi.org/10.2139/ssrn.6037936"
+      ],
+      [
+        5.911700335999967,
+        "  https://doi.org/10.18653/v1/2026.findings-acl.485"
+      ],
+      [
+        5.911701782000023,
+        "  https://doi.org/10.32614/cran.package.llmragent"
+      ],
+      [
+        5.911702810999941,
+        "  https://doi.org/10.55041/ijsrem65947"
+      ],
+      [
+        5.911706234999997,
+        "Saved brief: brief-bdddf36ae578.md"
+      ]
+    ]
+  ],
+  [
+    "02  PREVIOUS LIVE TRACE \u2022 GAP COMPRESSED",
+    "After duplicate-only results, the next process remembers to narrow the search.",
+    [
+      [
+        0.0,
+        "05:20:52  Cycle 1 | query window: 365 days"
+      ],
+      [
+        0.75,
+        "FILED  12 new DOI(s); 0 already filed"
+      ],
+      [
+        2.0,
+        "05:21:22  Cycle 2 | query window: 365 days"
+      ],
+      [
+        2.75,
+        "FILED  2 new DOI(s); 10 already filed"
+      ],
+      [
+        4.0,
+        "05:21:52  Cycle 3 | query window: 365 days"
+      ],
+      [
+        4.75,
+        "FILED  0 new DOI(s); 12 already filed"
+      ],
+      [
+        6.0,
+        "05:22:02  Cycle 4 | query window: 45 days"
+      ],
+      [
+        6.75,
+        "FILED  10 new DOI(s); 2 already filed"
+      ]
+    ]
+  ],
+  [
+    "03  SIMULATED CRASH \u2022 OFFLINE FIXTURE",
+    "Restart the same workspace; recovery precedes fetching.",
+    [
+      [
+        0.06581761299992195,
+        "OPEN {\"topic\": \"agents\", \"limit\": 12, \"model\": \"local-multinomial-naive-bayes\"}"
+      ],
+      [
+        0.06592918199999076,
+        "FETCH {\"source\": \"local replay fixture\", \"query\": \"language model agents\", \"lookback_days\": 365}"
+      ],
+      [
+        0.07609690799995406,
+        "FAULT  Simulated process crash before brief publication"
+      ],
+      [
+        2.9251823390000027,
+        "BRIEF_RECOVERED {\"brief_run\": \"c41c9f5bb447\", \"file\": \"brief-c41c9f5bb447.md\"}"
+      ],
+      [
+        2.925296215000003,
+        "FETCH      {\"source\": \"local replay fixture\", \"query\": \"language model agents\", \"lookback_days\": 365}"
+      ],
+      [
+        2.926693964999913,
+        "CLOSE      {\"received\": 7, \"invalid\": 0, \"duplicates_in_response\": 1, \"matched\": 3, \"filed\": 0, \"already_filed\": 3}"
+      ],
+      [
+        5.826096907999954,
+        "VERIFIED  Recovered bytes match SQLite; no duplicate filing."
+      ]
+    ]
+  ],
+  [
+    "04  KILL SWITCH \u2022 REAL PENDING REQUEST TO LOOPBACK",
+    "Controlled test: server withholds reply, operator sends SIGTERM.",
+    [
+      [
+        0.2432943689999547,
+        "HTTP request received; SIGTERM to confirmed stop: 8.6 ms"
+      ],
+      [
+        0.24330059900000833,
+        "CYCLE      {\"cycle\": 1, \"total\": 1}"
+      ],
+      [
+        0.24330156200005604,
+        "OPEN       {\"topic\": \"agents\", \"limit\": 12, \"model\": \"local-multinomial-naive-bayes\"}"
+      ],
+      [
+        0.24330314099995576,
+        "FETCH      {\"source\": \"Crossref Works API\", \"query\": \"language model agents\", \"lookback_days\": 365}"
+      ],
+      [
+        0.24330385500002194,
+        "STOPPED    {\"reason\": \"operator cancellation\"}"
+      ],
+      [
+        0.24330481399999826,
+        "Stopped by operator."
+      ],
+      [
+        0.7355127880000509,
+        "OK"
+      ]
+    ]
+  ]
+]

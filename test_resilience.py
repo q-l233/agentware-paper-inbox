@@ -1,0 +1,117 @@
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+from urllib.parse import parse_qs, urlsplit
+import paper_inbox as app
+
+PROVIDER = lambda **_: [{"DOI":"10.2000/pending","title":["LLM agents for tool calling"]}]
+QUIET = lambda *_: None
+
+class Resilience(unittest.TestCase):
+    def test_next_unattended_scan_recovers_brief_before_source_failure(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            with patch.object(app,"publish_brief",side_effect=OSError("simulated storage outage")):
+                first=app.run(root,provider=PROVIDER,printer=QUIET)
+            self.assertIsNone(first["brief_path"])
+            target=root/f"brief-{first['run']}.md"
+            self.assertFalse(target.exists())
+            def unavailable(**_):
+                self.assertTrue(target.is_file(),"saved brief must be recovered before contacting source")
+                raise TimeoutError("source temporarily unavailable")
+            with self.assertRaises(TimeoutError):
+                app.run(root,provider=unavailable,printer=QUIET)
+            self.assertIn("https://doi.org/10.2000/pending",target.read_text())
+            self.assertEqual(app.run(root,provider=PROVIDER,printer=QUIET)["filed"],0)
+            events=[json.loads(t) for t in (root/"audit.jsonl").read_text().splitlines()]
+            self.assertEqual([e["brief_run"] for e in events if e["stage"]=="brief_recovered"],[first["run"]])
+
+    def test_stopped_scan_does_not_recover_or_refetch(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            with patch.object(app,"publish_brief",side_effect=OSError):
+                first=app.run(root,provider=PROVIDER,printer=QUIET)
+            (root/"STOP").touch()
+            with self.assertRaises(app.StopRun):
+                app.run(root,provider=lambda **_: self.fail("fetch after stop"),printer=QUIET)
+            self.assertFalse((root/f"brief-{first['run']}.md").exists())
+
+    def test_crossref_search_applies_recency_before_limiting(self):
+        from unittest.mock import MagicMock
+        opener=MagicMock()
+        opener.open.return_value.__enter__.return_value.read.return_value=b'{"message":{"items":[]}}'
+        with patch.object(app.request,"build_opener",return_value=opener):
+            self.assertEqual(app.fetch("agents",12),[])
+        req=opener.open.call_args.args[0]
+        url=urlsplit(req.full_url)
+        query=parse_qs(url.query)
+        self.assertEqual((url.scheme,url.netloc,url.path),("https","api.crossref.org","/works"))
+        self.assertEqual(query["rows"],["12"])
+        today=app.datetime.now(app.timezone.utc).date()
+        since=today-app.timedelta(days=365)
+        self.assertEqual(query["filter"],[f"from-pub-date:{since},until-pub-date:{today}"])
+
+    def test_conflict_does_not_overwrite_or_block_new_intake(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            with patch.object(app,"publish_brief",side_effect=OSError):
+                first=app.run(root,provider=PROVIDER,printer=QUIET)
+            conflict=root/f"brief-{first['run']}.md"
+            conflict.write_text("user edit")
+            second=app.run(root,provider=lambda **_:[{"DOI":"10.2000/new","title":["LLM agents for tool calling"]}],printer=QUIET)
+            self.assertEqual(conflict.read_text(),"user edit")
+            self.assertEqual(second["filed"],1)
+            self.assertTrue(second["brief_path"].is_file())
+            self.assertIn("brief_recovery_deferred",(root/"audit.jsonl").read_text())
+            conflict.unlink()
+            app.run(root,provider=PROVIDER,printer=QUIET)
+            self.assertIn("10.2000/pending",conflict.read_text())
+
+    def test_hard_process_exit_after_file_before_acknowledgement(self):
+        import sqlite3
+        import subprocess
+        import sys
+        from contextlib import closing
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            child='''import os, sys, paper_inbox as app
+app.settle_brief=lambda *_: os._exit(71)
+app.run(sys.argv[1],provider=lambda **_: [{"DOI":"10.2000/pending","title":["LLM agents for tool calling"]}],printer=lambda *_:None)
+'''
+            result=subprocess.run([sys.executable,"-c",child,str(root)],cwd=Path(__file__).resolve().parent,timeout=5)
+            self.assertEqual(result.returncode,71)
+            [target]=root.glob("brief-*.md")
+            snapshot=target.read_bytes()
+            with closing(sqlite3.connect(root/"inbox.sqlite3")) as db:
+                self.assertEqual(db.execute("SELECT count(*) FROM pending_briefs").fetchone(),(1,))
+            second=app.run(root,provider=PROVIDER,printer=QUIET)
+            self.assertEqual(second["filed"],0)
+            self.assertEqual(list(root.glob("brief-*.md")),[target])
+            self.assertEqual(target.read_bytes(),snapshot)
+            with closing(sqlite3.connect(root/"inbox.sqlite3")) as db:
+                self.assertEqual(db.execute("SELECT count(*) FROM pending_briefs").fetchone(),(0,))
+
+    def test_saturation_switches_one_live_scan_to_recent_window(self):
+        from io import BytesIO
+        from unittest.mock import Mock
+        today=app.datetime.now(app.timezone.utc).date()
+        def response(doi):
+            return BytesIO(json.dumps({"message":{"items":[{
+                "DOI":doi,"title":["LLM agents for tool calling"],
+                "published":{"date-parts":[[today.year,today.month,today.day]]}
+            }]}}).encode())
+        opener=Mock()
+        opener.open.side_effect=[response(k) for k in
+            ("10.2000/first","10.2000/first","10.2000/recent","10.2000/first")]
+        with tempfile.TemporaryDirectory() as d, patch.object(app.request,"build_opener",return_value=opener):
+            filed=[app.run(d,printer=QUIET)["filed"] for _ in range(4)]
+            self.assertEqual(filed,[1,0,1,0])
+        days=[]
+        for call in opener.open.call_args_list:
+            url=call.args[0].full_url
+            value=parse_qs(urlsplit(url).query)["filter"][0]
+            since=value.split(",")[0].split(":")[1]
+            days.append((today-app.datetime.fromisoformat(since).date()).days)
+        self.assertEqual(days,[365,365,45,365])
