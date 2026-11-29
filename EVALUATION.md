@@ -84,3 +84,19 @@ The writer groups equal normalized titles but does not infer equivalence or
 discard any DOI. A separate 12-row test of adding “evaluation” to the wide
 title query still returned repeated titles, so it was not adopted. These are
 one-time observations, not estimates of precision or coverage.
+
+### Recovery when both discovery pages repeat
+
+We froze one live response for each of three query positions per topic: wide
+page one, recent page one, and wide page two. Under an equal six scheduled
+queries per topic, a policy replay over those fixed responses found 23 vs 34
+DOIs for agents (23 vs 32 distinct titles) and 24 vs 36 DOIs for retrieval
+(18 vs 30 distinct titles). The comparison holds source responses fixed;
+it is not a second live run, an estimate of recall, or a claim that every
+title is research-quality. [Six-scan fixed-response replay](page-recovery-replay.json).
+
+One actual unattended six-cycle run from an empty workspace then filed
+12, 12, 0, 0, 12, and 0 records. When both page-one positions yielded
+no new filings, the wide page-two probe found 12 previously unseen DOIs
+with 12 titles not seen in the preceding briefs. The following scan returned
+to page one. [Timed live audit summary](page-recovery-live.json).

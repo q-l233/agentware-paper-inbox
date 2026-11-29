@@ -137,3 +137,55 @@ app.run(sys.argv[1],provider=lambda **_: [{"DOI":"10.2000/pending","title":["LLM
             since=query.split(",")[0].split(":")[1]
             days.append((today-app.datetime.fromisoformat(since).date()).days)
         self.assertEqual(days,[365,45,365])
+
+    def test_exhausted_recent_scan_gets_one_bounded_page_then_resumes_wide(self):
+        from io import BytesIO
+        from unittest.mock import Mock
+        from urllib.error import HTTPError
+        today=app.datetime.now(app.timezone.utc).date()
+        def response(doi):
+            return BytesIO(json.dumps({"message":{"items":[{
+                "DOI":doi,"title":["LLM agents for tool calling"],
+                "published":{"date-parts":[[today.year,today.month,today.day]]}
+            }]}}).encode())
+        a="10.2000/first"
+        opener=Mock()
+        opener.open.side_effect=[
+            response(a),response(a),response(a),
+            HTTPError("https://api.crossref.org/works",403,"unavailable",{},None),
+            response("10.2000/next-page"),response(a)]
+        with tempfile.TemporaryDirectory() as d, patch.object(app.request,"build_opener",return_value=opener):
+            self.assertEqual([app.run(d,printer=QUIET)["filed"] for _ in range(3)],[1,0,0])
+            with self.assertRaises(HTTPError):
+                app.run(d,printer=QUIET)
+            self.assertEqual([app.run(d,printer=QUIET)["filed"] for _ in range(2)],[1,0])
+            scans=[json.loads(line) for line in (Path(d)/"audit.jsonl").read_text().splitlines()]
+        calls=[parse_qs(urlsplit(c.args[0].full_url).query) for c in opener.open.call_args_list]
+        self.assertEqual([c.get("offset",["0"])[0] for c in calls],["0","0","0","12","12","0"])
+        self.assertEqual([e["lookback_days"] for e in scans if e["stage"]=="fetch"],[365,365,45,365,365,365])
+        self.assertEqual([e.get("page_offset",0) for e in scans if e["stage"]=="fetch"],[0,0,0,12,12,0])
+
+    def test_existing_recent_lane_is_resumed(self):
+        import sqlite3
+        from contextlib import closing
+        from io import BytesIO
+        from unittest.mock import Mock
+        today=app.datetime.now(app.timezone.utc).date()
+        with tempfile.TemporaryDirectory() as d:
+            with closing(sqlite3.connect(Path(d)/"inbox.sqlite3")) as db, db:
+                db.execute("CREATE TABLE topic_queries (topic TEXT PRIMARY KEY, lookback INTEGER NOT NULL)")
+                db.execute("INSERT INTO topic_queries VALUES ('agents',45)")
+            opener=Mock()
+            opener.open.return_value=BytesIO(b'{"message":{"items":[]}}')
+            with patch.object(app.request,"build_opener",return_value=opener):
+                self.assertEqual(app.run(d,printer=QUIET)["filed"],0)
+            req=opener.open.call_args.args[0]
+            self.assertEqual(parse_qs(urlsplit(req.full_url).query)["filter"],
+                             [f"from-pub-date:{today-app.timedelta(days=45)},until-pub-date:{today}"])
+
+    def test_fetch_cannot_traverse_arbitrary_offsets_or_offset_the_recent_lane(self):
+        with patch.object(app.request,"build_opener") as connection:
+            for days,offset in ((365,36),(45,12),(365,-1),(365,False)):
+                with self.subTest(days=days,offset=offset), self.assertRaises(ValueError):
+                    app.fetch("agents",12,lookback_days=days,page_offset=offset)
+            connection.assert_not_called()

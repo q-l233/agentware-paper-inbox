@@ -156,14 +156,20 @@ def decode_works(raw,limit,today=None,lookback_days=365):
             bounded.append(item)
     return bounded
 
-def fetch(topic,limit,notify=lambda *_a,**_k:None,guard=lambda _:None,lookback_days=365):
+def fetch(topic,limit,notify=lambda *_a,**_k:None,guard=lambda _:None,lookback_days=365,page_offset=0):
     # The reply cannot change the fixed host or path.
     today=datetime.now(timezone.utc).date()
     if lookback_days not in (45,365):
         raise ValueError("unexpected query window")
+    if (type(page_offset) is not int or page_offset not in (0,limit)
+            or not 1<=limit<=25 or (page_offset and lookback_days!=365)):
+        raise ValueError("unexpected page offset or limit")
     since=today-timedelta(days=lookback_days)
-    q=parse.urlencode({"query.title":TOPICS[topic],"rows":limit,
-                       "filter":f"from-pub-date:{since},until-pub-date:{today}"})
+    params={"query.title":TOPICS[topic],"rows":limit,
+            "filter":f"from-pub-date:{since},until-pub-date:{today}"}
+    if page_offset:
+        params["offset"]=page_offset
+    q=parse.urlencode(params)
     req=request.Request("https://api.crossref.org/works?"+q,
                         headers={"User-Agent":"PaperInbox/1.1","Accept":"application/json"})
     opener=request.build_opener(NoRedirect)
@@ -296,17 +302,23 @@ def recover_pending(root, notify, check):
                 settle_brief(db,ident,True)
                 notify("brief_recovered",brief_run=ident,file=target.name)
 
-def next_lookback(root, topic):
+QUERY_LANES={"wide":(365,0),"recent":(45,0),"second-wide-page":(365,1)}
+
+def next_query_lane(root, topic):
     db_path=root/"inbox.sqlite3"
     if not db_path.exists():
-        return 365
+        return "wide"
     uri=db_path.absolute().as_uri()+"?mode=ro"
     with closing(sqlite3.connect(uri,uri=True,timeout=3)) as db:
+        if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='topic_query_lanes'").fetchone():
+            row=db.execute("SELECT lane FROM topic_query_lanes WHERE topic=?",(topic,)).fetchone()
+            if row:
+                return row[0] if row[0] in QUERY_LANES else "wide"
         if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='topic_queries'").fetchone():
             row=db.execute("SELECT lookback FROM topic_queries WHERE topic=?",(topic,)).fetchone()
             if row and row[0]==45:
-                return 45
-    return 365
+                return "recent"
+    return "wide"
 
 def run(root,topic="agents",limit=12,provider=fetch,printer=print,guard=lambda _:None):
     if topic not in TOPICS or not 1<=limit<=25:
@@ -329,10 +341,13 @@ def run(root,topic="agents",limit=12,provider=fetch,printer=print,guard=lambda _
         recover_pending(root,event,check)
         check("fetch")
         live=provider is fetch
-        lookback=next_lookback(root,topic) if live else 365
+        lane=next_query_lane(root,topic) if live else "wide"
+        lookback,page=QUERY_LANES[lane]
+        offset=page*limit
         event("fetch",source="Crossref Works API" if live else "local replay fixture",
-              query=TOPICS[topic],lookback_days=lookback)
-        rows=fetch(topic,limit,notify=event,guard=check,lookback_days=lookback) if live else provider(topic=topic,limit=limit)
+              query=TOPICS[topic],lookback_days=lookback,page_offset=offset)
+        rows=fetch(topic,limit,notify=event,guard=check,lookback_days=lookback,
+                   page_offset=offset) if live else provider(topic=topic,limit=limit)
         check("rank")
         records={}; invalid=0; duplicates=0
         for raw in rows:
@@ -365,19 +380,23 @@ def run(root,topic="agents",limit=12,provider=fetch,printer=print,guard=lambda _
                                "(run_id TEXT PRIMARY KEY, attempts INTEGER NOT NULL DEFAULT 0)")
                     db.execute("INSERT INTO pending_briefs(run_id) VALUES (?)",(ident,))
                 # Relevance can repeat the same first page indefinitely.
-                # A successful all-duplicate wide scan schedules one fresh
-                # query for next time. Then return to the wider query; the
-                # budget is never more than one query per scan (plus retry).
+                # A successful exhausted wide scan switches to recent. If
+                # that is also exhausted, look at one bounded second page.
+                # Each stage still makes one query per scan (plus retry).
                 if live:
                     # Even new DOIs may fill the first page with a few
                     # generic titles. Treat this as a discovery signal,
                     # never as proof that different works are duplicates.
                     unique_titles=len({title_key(x["title"]) or x["doi"] for x in ranked})
                     concentrated=len(ranked)>=6 and 3*unique_titles<=2*len(ranked)
-                    upcoming=45 if lookback==365 and ranked and (not filed or concentrated) else 365
-                    db.execute("CREATE TABLE IF NOT EXISTS topic_queries "
-                               "(topic TEXT PRIMARY KEY, lookback INTEGER NOT NULL)")
-                    db.execute("INSERT OR REPLACE INTO topic_queries VALUES (?,?)",(topic,upcoming))
+                    upcoming="wide"
+                    if lane=="wide" and ranked and (not filed or concentrated):
+                        upcoming="recent"
+                    elif lane=="recent" and not filed:
+                        upcoming="second-wide-page"
+                    db.execute("CREATE TABLE IF NOT EXISTS topic_query_lanes "
+                               "(topic TEXT PRIMARY KEY, lane TEXT NOT NULL)")
+                    db.execute("INSERT OR REPLACE INTO topic_query_lanes VALUES (?,?)",(topic,upcoming))
                 check("store")
         finally:
             db.close()

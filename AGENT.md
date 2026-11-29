@@ -14,9 +14,13 @@ bounded optional scheduler, a labelled offline fixture mode, and persisted
 Markdown briefs. The entry-point defaults to one live scan. Replay mode is
 explicit and never reaches the network.
 
-The live agent persistently chooses a 365-day relevance query or a 45-day
-discovery query. An all-duplicate or title-concentrated wide scan schedules one narrower
-scan for that topic, then returns to wide. It never increases its normal query count.
+The live agent persistently chooses among the first page of a 365-day search,
+the first page of a 45-day search, and the second page of the 365-day search.
+An all-duplicate or title-concentrated wide scan schedules the narrow scan.
+Only if the narrow scan yields no new filings does it schedule the second
+wide page before returning to page one. An unsuccessful request does not
+advance that choice. The offset is either zero or the current result limit.
+The agent never increases its normal query count.
 A transactional outbox checks for pending briefs at the next scan before
 contacting Crossref. Operator STOP applies to recovery too.
 

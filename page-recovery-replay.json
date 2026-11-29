@@ -1,0 +1,182 @@
+[
+  {
+    "topic": "agents",
+    "policy": "accepted",
+    "requests": 6,
+    "unique_dois": 23,
+    "distinct_titles": 23,
+    "cycles": [
+      {
+        "cycle": 1,
+        "lane": "wide",
+        "new_dois": 12,
+        "new_titles": 12
+      },
+      {
+        "cycle": 2,
+        "lane": "wide",
+        "new_dois": 0,
+        "new_titles": 0
+      },
+      {
+        "cycle": 3,
+        "lane": "narrow",
+        "new_dois": 11,
+        "new_titles": 11
+      },
+      {
+        "cycle": 4,
+        "lane": "wide",
+        "new_dois": 0,
+        "new_titles": 0
+      },
+      {
+        "cycle": 5,
+        "lane": "narrow",
+        "new_dois": 0,
+        "new_titles": 0
+      },
+      {
+        "cycle": 6,
+        "lane": "wide",
+        "new_dois": 0,
+        "new_titles": 0
+      }
+    ]
+  },
+  {
+    "topic": "agents",
+    "policy": "candidate",
+    "requests": 6,
+    "unique_dois": 34,
+    "distinct_titles": 32,
+    "cycles": [
+      {
+        "cycle": 1,
+        "lane": "wide",
+        "new_dois": 12,
+        "new_titles": 12
+      },
+      {
+        "cycle": 2,
+        "lane": "wide",
+        "new_dois": 0,
+        "new_titles": 0
+      },
+      {
+        "cycle": 3,
+        "lane": "narrow",
+        "new_dois": 11,
+        "new_titles": 11
+      },
+      {
+        "cycle": 4,
+        "lane": "wide",
+        "new_dois": 0,
+        "new_titles": 0
+      },
+      {
+        "cycle": 5,
+        "lane": "narrow",
+        "new_dois": 0,
+        "new_titles": 0
+      },
+      {
+        "cycle": 6,
+        "lane": "next-wide-page",
+        "new_dois": 11,
+        "new_titles": 9
+      }
+    ]
+  },
+  {
+    "topic": "retrieval",
+    "policy": "accepted",
+    "requests": 6,
+    "unique_dois": 24,
+    "distinct_titles": 18,
+    "cycles": [
+      {
+        "cycle": 1,
+        "lane": "wide",
+        "new_dois": 12,
+        "new_titles": 6
+      },
+      {
+        "cycle": 2,
+        "lane": "narrow",
+        "new_dois": 12,
+        "new_titles": 12
+      },
+      {
+        "cycle": 3,
+        "lane": "wide",
+        "new_dois": 0,
+        "new_titles": 0
+      },
+      {
+        "cycle": 4,
+        "lane": "narrow",
+        "new_dois": 0,
+        "new_titles": 0
+      },
+      {
+        "cycle": 5,
+        "lane": "wide",
+        "new_dois": 0,
+        "new_titles": 0
+      },
+      {
+        "cycle": 6,
+        "lane": "narrow",
+        "new_dois": 0,
+        "new_titles": 0
+      }
+    ]
+  },
+  {
+    "topic": "retrieval",
+    "policy": "candidate",
+    "requests": 6,
+    "unique_dois": 36,
+    "distinct_titles": 30,
+    "cycles": [
+      {
+        "cycle": 1,
+        "lane": "wide",
+        "new_dois": 12,
+        "new_titles": 6
+      },
+      {
+        "cycle": 2,
+        "lane": "narrow",
+        "new_dois": 12,
+        "new_titles": 12
+      },
+      {
+        "cycle": 3,
+        "lane": "wide",
+        "new_dois": 0,
+        "new_titles": 0
+      },
+      {
+        "cycle": 4,
+        "lane": "narrow",
+        "new_dois": 0,
+        "new_titles": 0
+      },
+      {
+        "cycle": 5,
+        "lane": "next-wide-page",
+        "new_dois": 12,
+        "new_titles": 12
+      },
+      {
+        "cycle": 6,
+        "lane": "wide",
+        "new_dois": 0,
+        "new_titles": 0
+      }
+    ]
+  }
+]
